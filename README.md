@@ -22,11 +22,11 @@ Claude Code'da verdiğin kararı, yarın Codex'te açtığın yeni oturum da bil
 - **`/yardim`:** bütün sistemi anlatır, modele hiç gitmez, 0 token harcar.
 - **Sade:** düz Markdown dosyaları. Sunucu, hesap, veritabanı ve ek paket yok. macOS, Linux ve Windows'ta çalışır.
 
-**İçindekiler:** [Kurulum](#kurulum) · [Bir örnek](#bir-örnek) · [Hangi araç nasıl bağlanır?](#hangi-araç-nasıl-bağlanır) · [Neden bu kadar az token?](#neden-bu-kadar-az-token) · [Projeler nasıl ayrı kalır?](#projeler-nasıl-ayrı-kalır) · [Başka projelerden öneri](#başka-projelerden-öneri) · [Notlar ve bağlantılar](#notlar-ve-bağlantılar) · [Skill'ler](#skiller) · [Hook'lar ve /yardim](#hooklar-ve-yardim) · [Web sohbetleri](#terminali-olmayan-sohbetler) · [Komutlar](#komutlar) · [Veriler ve gizlilik](#veriler-ve-gizlilik) · [Ölçümler](#ne-kadar-iyi-çalışıyor) · [Sınırlar](#sınırlar)
+**İçindekiler:** [Kurulum](#kurulum) · [Bir örnek](#bir-örnek) · [Hangi araç nasıl bağlanır?](#hangi-araç-nasıl-bağlanır) · [Neden bu kadar az token?](#neden-bu-kadar-az-token) · [Projeler nasıl ayrı kalır?](#projeler-nasıl-ayrı-kalır) · [Başka projelerden öneri](#başka-projelerden-öneri) · [Notlar ve bağlantılar](#notlar-ve-bağlantılar) · [Skill'ler](#skilller) · [Hook'lar ve /yardim](#hooklar-ve-yardim) · [Web sohbetleri](#terminali-olmayan-sohbetler) · [Komutlar](#komutlar) · [Veriler ve gizlilik](#veriler-ve-gizlilik) · [Ölçümler](#ne-kadar-iyi-çalışıyor) · [Sınırlar](#sınırlar)
 
 ## Kurulum
 
-[Node.js](https://nodejs.org) 18 veya üstü ve git gerekir. Üç işletim sisteminde de komutlar aynıdır.
+[Node.js](https://nodejs.org) 18 veya üstü ve git gerekir. Üç işletim sisteminde de komutlar aynıdır. Windows'ta PowerShell betik çalıştırmayı engelliyorsa Komut İstemi'ni (cmd) kullan.
 
 ```bash
 npm install -g --allow-git=all github:UmutGuvenUslu/agent-brain

@@ -26,7 +26,7 @@ A decision you make in Claude Code is known in the session you open in Codex tom
 
 ## Installation
 
-You need [Node.js](https://nodejs.org) 18 or newer and git. The commands are the same on all three systems.
+You need [Node.js](https://nodejs.org) 18 or newer and git. The commands are the same on all three systems. If PowerShell refuses to run scripts on Windows, use the Command Prompt (cmd).
 
 ```bash
 npm install -g --allow-git=all github:UmutGuvenUslu/agent-brain

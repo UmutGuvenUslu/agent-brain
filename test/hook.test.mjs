@@ -8,8 +8,16 @@ const setup = async t => {
   const w = world(t)
   const shop = w.repo('code/shop')
   await w.brain(shop, 'add', 'd: Stripe for payments, not Adyen: faster start', 'b: Prisma P2024 pool timeout under load: connection_limit 20', 'f: deploys run from GitHub Actions')
-  const send = async (agent, ev) => (await w.raw('/', ['hook', agent, 'brain'], { stdin: JSON.stringify({ cwd: shop, ...ev }) })).out
-  return { w, shop, send }
+  const raw = async (agent, ev, env = {}) => (await w.raw('/', ['hook', agent, 'brain'], { stdin: JSON.stringify({ cwd: shop, ...ev }), env: { ...w.env, ...env } })).out
+  /** For Claude Code and Codex the text the model gets, for the others the whole answer. */
+  const send = async (agent, ev) => {
+    const out = await raw(agent, ev)
+    const text = /^{/.test(out) && ['claude', 'codex'].includes(agent) && JSON.parse(out).hookSpecificOutput
+    if (!text?.additionalContext) return out
+    assert.equal(text.hookEventName, ev.hook_event_name)
+    return text.additionalContext
+  }
+  return { w, shop, raw, send }
 }
 const START = { session_id: 's1', hook_event_name: 'SessionStart', source: 'startup' }
 const say = (prompt, more) => ({ session_id: 's1', hook_event_name: 'UserPromptSubmit', prompt, ...more })
@@ -39,6 +47,20 @@ test('every agent gets the format it understands', async t => {
   assert.equal(await send('gemini', { session_id: 'g', hook_event_name: 'BeforeAgent', prompt: 'hello' }), '{}')
   const cursor = JSON.parse(await send('cursor', { conversation_id: 'c', hook_event_name: 'sessionStart' }))
   assert.match(cursor.additional_context, /^brain: shop/)
+})
+
+test('PowerShell on the way can not garble Turkish notes or folders', async t => {
+  const { w, raw } = await setup(t)
+  const shop = w.repo('Masaüstü/çiçekçi')
+  await w.brain(shop, 'add', 'd: ödeme iyzico ile, Stripe değil: Türkiye’de kart işlemi')
+  const events = { claude: 'SessionStart', codex: 'SessionStart', gemini: 'SessionStart', cursor: 'sessionStart', antigravity: 'SessionStart' }
+  for (const [agent, event] of Object.entries(events)) {
+    const out = await raw(agent, { cwd: shop, session_id: agent, hook_event_name: event })
+    assert.match(out, /^[\x20-\x7e]+$/, agent)
+    assert.match(JSON.stringify(JSON.parse(out)), /d1 ödeme iyzico ile, Stripe değil: Türkiye’de kart işlemi/, agent)
+  }
+  const broken = { cwd: undefined, workspace_roots: [shop.replace(/[^\x00-\x7f]/g, '?')], hook_event_name: 'sessionStart' }
+  assert.match(await raw('cursor', broken, { CURSOR_PROJECT_DIR: shop }), /^{"additional_context":"brain: cicekci, 1 note/)
 })
 
 test('Antigravity: one answer per message, helpers do not load everything', async t => {

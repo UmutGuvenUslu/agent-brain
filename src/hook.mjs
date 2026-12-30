@@ -14,9 +14,12 @@ import { fold } from './text.mjs'
 
 const START = /^session_?start$/i
 const QUIET = 6 // messages without a new note until one short reminder
-// How each agent adds a text for the model (the others take plain text) ...
+// How each agent adds a text for the model (any other one gets plain text) ...
+const context = (text, event) => ({ hookSpecificOutput: { hookEventName: event, additionalContext: text } })
 const WRAP = {
-  gemini: (text, event) => ({ hookSpecificOutput: { hookEventName: event, additionalContext: text } }),
+  claude: context,
+  codex: context,
+  gemini: context,
   cursor: text => ({ additional_context: text }),
   antigravity: text => ({ injectSteps: [{ systemMessage: { systemMessage: text } }] }),
 }
@@ -29,6 +32,15 @@ const SHOW = {
   antigravity: text => ({ injectSteps: [{ errorMessage: { userMessage: text } }], terminationBehavior: 'terminate' }),
 }
 
+/** Only ASCII, because PowerShell, which runs hooks on many Windows computers, garbles other letters on the way. */
+const json = o => JSON.stringify(o).replace(/[^\x00-\x7e]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)
+
+/** The folder the agent works in. PowerShell may also have garbled its name, then the environment has it right. */
+function folder(ev, ctx) {
+  const told = ev.cwd || ev.workspace_roots?.[0] || ev.workspacePaths?.[0]
+  return [told, ctx.env.CURSOR_PROJECT_DIR, ctx.env.CLAUDE_PROJECT_DIR].find(d => typeof d === 'string' && d && fs.existsSync(d)) || told || ctx.cwd
+}
+
 /** hook AGENT [COMMAND]: COMMAND is how this agent's own shell can call the brain. */
 export async function hook({ args, ctx, home }) {
   const [agent = 'claude', cmd] = args
@@ -38,7 +50,7 @@ export async function hook({ args, ctx, home }) {
   try {
     const ev = JSON.parse((ctx.stdin ?? fs.readFileSync(0, 'utf8')) || '{}')
     event = ev.hook_event_name || ev.hookEventName || ''
-    const at = { ...ctx, env: cmd ? { ...ctx.env, BRAIN_CMD: cmd } : ctx.env, cwd: ev.cwd || ev.workspace_roots?.[0] || ev.workspacePaths?.[0] || ctx.cwd }
+    const at = { ...ctx, env: cmd ? { ...ctx.env, BRAIN_CMD: cmd } : ctx.env, cwd: folder(ev, ctx) }
     const lang = !START.test(event) && SHOW[agent] && asksGuide(ev.prompt || ev.lastUserInput || '', agent)
     show = !!lang
     // Cursor can stop a message but not add notes to it.
@@ -47,9 +59,9 @@ export async function hook({ args, ctx, home }) {
   } catch (e) {
     if (ctx.env.BRAIN_DEBUG) throw e // a broken memory must never break a session
   }
-  if (show && text) return JSON.stringify(SHOW[agent](text, event))
-  if (!WRAP[agent]) return text
-  return JSON.stringify(text ? WRAP[agent](text, event) : {})
+  if (show && text) return json(SHOW[agent](text, event))
+  if (text && WRAP[agent]) return json(WRAP[agent](text, event))
+  return text || (['gemini', 'cursor', 'antigravity'].includes(agent) ? '{}' : '') // these always expect an answer
 }
 
 const memory = (ev, home) => session(home, ev.session_id || ev.conversation_id || ev.conversationId)

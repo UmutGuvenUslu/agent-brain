@@ -31,6 +31,7 @@ async function quality(D) {
     const out = (await brain(name, ['add', ...p.notes.flatMap(n => n.detail ? [`${n.type}: ${n.text}`, n.detail] : [`${n.type}: ${n.text}`])])).split('\n')
     p.notes.forEach((n, i) => { at[n.k] = +/^(?:saved|already known as|added to) \w(\d+)/.exec(out[i])[1] })
   }
+  const text = out => out && JSON.parse(out).hookSpecificOutput.additionalContext // what the model gets
   const ids = text => [...text.matchAll(/^(?:\S+:)?[dbftp](\d+) /gm)].map(m => +m[1])
   console.log(`${what}: ${Object.keys(D.projects).length} projects, ${Object.values(D.projects).reduce((a, p) => a + p.notes.length, 0)} notes. Tokens: ${exact ? 'o200k_base' : 'estimated'}\n`)
 
@@ -62,8 +63,8 @@ async function quality(D) {
   const r = { about: 0, found: 0, other: 0, wrong: 0, tokens: [] }
   for (const [i, q] of D.prompts.entries()) {
     const out = await brain(q.project, ['hook', 'claude', 'brain'], JSON.stringify({ session_id: `x${i}`, cwd: folder(q.project), hook_event_name: 'UserPromptSubmit', prompt: q.text }))
-    const got = ids(out)
-    r.tokens.push(out ? count(out) : 0)
+    const got = ids(text(out))
+    r.tokens.push(out ? count(text(out)) : 0)
     if (q.want.length) { r.about++; if (q.want.some(k => got.includes(at[k]))) r.found++ } else { r.other++; if (got.length) r.wrong++ }
   }
   console.log('Message hook: notes that come up by themselves')

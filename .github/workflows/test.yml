@@ -32,7 +32,9 @@ jobs:
           mkdir ci-shop && cd ci-shop && git init -q
           brain add 'd: Postgres not Mongo: relational data' 'b: ödeme iki kez çekildi: idempotency key'
           brain find odeme | grep 'b2 ödeme iki kez çekildi'
-          brain | tee /dev/stderr | grep 'as it happens, short, with the why: brain add '
+          brain > ../connect.txt
+          cat ../connect.txt
+          grep 'as it happens, short, with the why: brain add ' ../connect.txt
       - name: The same from PowerShell and cmd
         if: runner.os == 'Windows'
         shell: pwsh
