@@ -138,6 +138,13 @@ The first line names the project, the next six are the rules of use. `User` hold
 
 </details>
 
+### Two things worth saying yourself
+
+Saving is the agent's job, but it can take something for unimportant and skip it. Add a short sentence in two cases:
+
+- **For a very important decision:** "save this"
+- **Before you close a long session:** "do a handoff". The agent gathers the open work and the notes, and the next session continues there.
+
 ## How each tool connects
 
 | Tool | In a new session | Related notes come up by themselves | Help for 0 tokens |

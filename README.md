@@ -135,6 +135,13 @@ f23 Yük testi: `npm run k6`, 300 eşzamanlı ödeme sorunsuz
 
 </details>
 
+### Senin söylemen gereken iki şey
+
+Kaydetmek ajanın işidir, ama bazen bir şeyi önemsiz sanıp atlayabilir. İki durumda kısa bir cümle ekle:
+
+- **Çok önemli bir kararda:** "bunu kaydet"
+- **Uzun bir oturumu kapatırken:** "handoff yap". Ajan kalan işi ve notları toparlar, sonraki oturum oradan sürer.
+
 ## Hangi araç nasıl bağlanır?
 
 | Araç | Yeni oturumda | İlgili not kendiliğinden gelir | 0 token'lık yardım |

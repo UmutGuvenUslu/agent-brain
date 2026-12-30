@@ -34,7 +34,8 @@ const TEXT = {
     features: ['ÖZELLİKLER', [
       ['Bağlanma', 'oturum açılınca projenin en önemli notları okunur; kaç not olursa olsun yaklaşık 400 token. Hook kurulu değilse ajana şunu yaz: Terminalde `brain` komutunu çalıştır.'],
       ['Arama', 'gerisi gerektiğinde aranır. "Ödeme hatasını nasıl çözmüştük?" diye sorman yeter. Türkçe ve İngilizce notlar birbirini bulur, yazım hatası sorun olmaz.'],
-      ['Kaydetme', 'ajan kararları gerekçesiyle, hataları çözümüyle, ayrıca bilgileri, yapılacakları ve tercihlerini kaydeder. "Bunu kaydet" de diyebilirsin. Şifre ve anahtar kaydedilmez.'],
+      ['Kaydetme', 'ajan kararları gerekçesiyle, hataları çözümüyle, ayrıca bilgileri, yapılacakları ve tercihlerini kaydeder. Şifre ve anahtar kaydedilmez.'],
+      ['Sen de söyle', 'ajan bazen önemli bir şeyi atlayabilir. Çok önemli bir kararda "bunu kaydet", uzun bir oturumu kapatırken "handoff yap" de: kalan işi ve notları toparlar.'],
       ['Mesaj hook\'u', 'mesajın bir notla ilgiliyse o not ajana kendiliğinden iletilir. İlgili not yoksa hiçbir şey eklenmez.'],
       ['Son durum', 'ajan işi bırakırken nerede kaldığını yazar, sonraki oturum oradan sürer.'],
       ['Bağlantılar', 'aynı konudaki notlar birbirine bağlanır; biri açılınca ötekiler de görünür.'],
@@ -76,7 +77,8 @@ const TEXT = {
     features: ['FEATURES', [
       ['Connecting', 'a new session reads the most important notes of the project: about 400 tokens, however many notes there are. Without hooks, send the agent: Run `brain` in the terminal.'],
       ['Search', 'the rest is looked up when needed. Just ask "how did we fix the payment bug?". Turkish and English notes find each other, typos are fine.'],
-      ['Saving', 'the agent saves decisions with their reason, bugs with their fix, facts, todos and your preferences. You can also say "save this". Passwords and keys are refused.'],
+      ['Saving', 'the agent saves decisions with their reason, bugs with their fix, facts, todos and your preferences. Passwords and keys are refused.'],
+      ['Say it yourself', 'an agent can miss something important. For a big decision say "save this"; before you close a long session say "do a handoff": it gathers the open work and the notes.'],
       ['Message hook', 'if a note is about your message, the agent gets it by itself. If none is, nothing is added.'],
       ['Now', 'the agent writes down where it stopped, and the next session continues there.'],
       ['Links', 'notes about the same thing are linked; opening one shows the others.'],
