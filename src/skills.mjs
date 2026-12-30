@@ -8,6 +8,13 @@ import { piped } from './cli.mjs'
 import { clip, fold, secret, tidy } from './text.mjs'
 import { locked, projectDir, read, write } from './store.mjs'
 
+/** Instead of fs.cpSync: with Node 22 on Windows a copy to a folder with Turkish letters did not arrive. */
+export function copy(from, to) {
+  if (!fs.statSync(from).isDirectory()) return fs.copyFileSync(from, to)
+  fs.mkdirSync(to, { recursive: true })
+  for (const f of fs.readdirSync(from)) copy(path.join(from, f), path.join(to, f))
+}
+
 const BUILTIN = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'skills')
 const clean = s => fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48)
 
@@ -88,7 +95,7 @@ export async function skill({ home, args, here, save, ctx, fail }) {
     for (const s of which) for (const dir of to) {
       const file = path.join(dir, s.name, 'SKILL.md')
       if (fs.existsSync(file) && read(file) !== read(s.file)) { kept.push(file); continue }
-      fs.cpSync(s.dir, path.join(dir, s.name), { recursive: true })
+      copy(s.dir, path.join(dir, s.name))
       n++
     }
     return `copied ${n} skill folder${n === 1 ? '' : 's'} to ${to.join(' and ')}${kept.length ? `\nleft alone, a different one exists: ${kept.join(', ')}` : ''}`

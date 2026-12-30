@@ -41,10 +41,10 @@ jobs:
         working-directory: ci-shop
         run: |
           brain add 'd: saved from PowerShell: works' 'f: second note, "quoted"'
-          cmd /c "brain add 'd: saved from cmd: works' 'f: another one'"
-          $all = brain find --more shell cmd quoted another | Out-String
+          cmd /c "brain add 'd: saved from cmd: works' 'f: fourth remark'"
+          $all = brain find --more shell cmd quoted remark | Out-String
           $all
-          foreach ($s in 'saved from PowerShell: works', 'second note', 'saved from cmd: works', 'another one') { if (-not $all.Contains($s)) { throw "missing: $s" } }
+          foreach ($s in 'saved from PowerShell: works', 'second note', 'saved from cmd: works', 'fourth remark') { if (-not $all.Contains($s)) { throw "missing: $s" } }
 
   # The command people copy from the README. npm 12 blocks git installs unless told otherwise.
   readme:

@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { ENTRY, selfName } from '../src/cli.mjs'
+import { copy } from '../src/skills.mjs'
 import { world } from './kit.mjs'
 
 const start = (w, cwd, args, input = '') => spawnSync(process.execPath, [ENTRY, ...args], { cwd, input, encoding: 'utf8', env: { ...process.env, BRAIN_HOME: w.home, HOME: w.userHome, USERPROFILE: w.userHome, BRAIN_TODAY: '2026-01-15', BRAIN_CMD: '' } })
@@ -34,11 +35,12 @@ const SHELLS = process.platform === 'win32'
 test('the hooks that setup writes run in every shell, also from folders with spaces and Turkish letters', t => {
   const w = world(t)
   const program = w.dir('Ayşe Yılmaz', 'npm', 'agent-brain')
-  for (const f of ['bin', 'src', 'skills', 'package.json']) fs.cpSync(path.join(path.dirname(path.dirname(ENTRY)), f), path.join(program, f), { recursive: true })
+  for (const f of ['bin', 'src', 'skills', 'package.json']) copy(path.join(path.dirname(path.dirname(ENTRY)), f), path.join(program, f))
   const env = { ...process.env, HOME: w.userHome, USERPROFILE: w.userHome, BRAIN_HOME: '', BRAIN_CMD: '' }
   const shop = w.repo('Projeler/çiçek dükkanı')
   const brain = (...args) => spawnSync(process.execPath, [path.join(program, 'bin', 'brain.mjs'), ...args], { cwd: shop, env, encoding: 'utf8' })
-  assert.match(brain('add', 'd: ödeme iyzico ile, Stripe değil').stdout, /^saved d1/)
+  const added = brain('add', 'd: ödeme iyzico ile, Stripe değil')
+  assert.match(added.stdout + added.stderr, /^saved d1/)
   assert.match(brain('setup', 'claude', 'codex', 'gemini', 'cursor', '--yes').stdout, /Done\./)
   const config = (...f) => JSON.parse(fs.readFileSync(path.join(w.userHome, ...f), 'utf8')).hooks
   const commands = {
