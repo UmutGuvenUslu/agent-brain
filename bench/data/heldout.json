@@ -1,0 +1,3611 @@
+{
+ "projects": {
+  "cuedeck": {
+   "notes": [
+    {
+     "k": "cuedeck/core-language-rust",
+     "type": "d",
+     "text": "Cue engine is written in Rust, UI in Tauri with Svelte, because garbage collection pauses caused visible stutter in the old Electron prototype."
+    },
+    {
+     "k": "cuedeck/dmx-output-thread",
+     "type": "d",
+     "text": "DMX çıkışı kendi gerçek zamanlı thread'inde 40 Hz çalışıyor; arayüz donsa bile sahne ışıkları titremesin diye.",
+     "detail": "Arayüz ile bu thread arasında veri kilitsiz bir kuyrukla geçiyor."
+    },
+    {
+     "k": "cuedeck/sacn-default-protocol",
+     "type": "d",
+     "text": "sACN is the default network protocol, Art-Net stays optional, since venue switches handle sACN multicast with priorities better."
+    },
+    {
+     "k": "cuedeck/show-file-sqlite",
+     "type": "d",
+     "text": "Gösteri dosyası tek bir SQLite veritabanı; yarım kalan kayıt dosyayı bozmasın ve tek dosya kopyalanabilsin diye JSON bıraktık.",
+     "detail": "WAL kapalı tutuluyor, çünkü USB belleğe kopyalarken yan dosya unutuluyordu."
+    },
+    {
+     "k": "cuedeck/tracking-model",
+     "type": "d",
+     "text": "Cues use a tracking model: only changed channel values are stored, because lighting designers expect edits to carry forward."
+    },
+    {
+     "k": "cuedeck/fade-curve-s-shape",
+     "type": "d",
+     "text": "Varsayılan fade eğrisi S şeklinde; doğrusal geçiş LED armatürlerde sonlara doğru ani kapanma hissi veriyordu."
+    },
+    {
+     "k": "cuedeck/htp-ltp-merge",
+     "type": "d",
+     "text": "Intensity channels merge highest-takes-precedence, color and position use latest-takes-precedence, matching what operators know from hardware consoles."
+    },
+    {
+     "k": "cuedeck/fixture-library-gdtf",
+     "type": "d",
+     "text": "Armatür tanımları GDTF formatından içe aktarılıyor; kendi formatımızı yazıp bakımını üstlenmek istemedik."
+    },
+    {
+     "k": "cuedeck/go-button-debounce",
+     "type": "d",
+     "text": "The GO button ignores a second press within 250 ms, because nervous operators double-fired cues during tech rehearsals.",
+     "detail": "The window is configurable per show, but nobody has changed it so far."
+    },
+    {
+     "k": "cuedeck/blackout-hardware-path",
+     "type": "d",
+     "text": "Karartma komutu cue motorunu atlayıp doğrudan çıkış katmanında uygulanıyor, motor kilitlense de sahne karartılabilsin."
+    },
+    {
+     "k": "cuedeck/undo-command-log",
+     "type": "d",
+     "text": "Undo is a command log with inverse operations, not state snapshots, to keep memory flat on shows with thousands of cues."
+    },
+    {
+     "k": "cuedeck/osc-remote-control",
+     "type": "d",
+     "text": "Uzaktan kumanda için OSC seçildi; ses masası ve video sunucusu zaten OSC konuşuyor."
+    },
+    {
+     "k": "cuedeck/midi-timecode-chase",
+     "type": "d",
+     "text": "MIDI timecode chase freewheels for two seconds when the signal drops, so a loose cable does not freeze the show.",
+     "detail": "After the freewheel window the chase stops and the operator takes over with GO."
+    },
+    {
+     "k": "cuedeck/backup-console-heartbeat",
+     "type": "d",
+     "text": "Yedek konsol ana makineden saniyede bir sinyal bekliyor, üç sinyal kaçarsa çıkışı devralıyor.",
+     "detail": "Devralma sonrası geri dönüş elle yapılıyor, otomatik geri alma ışık sıçratıyordu."
+    },
+    {
+     "k": "cuedeck/no-auto-update",
+     "type": "d",
+     "text": "Automatic updates are disabled entirely; a console must never change version between the dress rehearsal and opening night."
+    },
+    {
+     "k": "cuedeck/dark-ui-only",
+     "type": "d",
+     "text": "Arayüzde yalnızca koyu tema var, parlak ekran ışık masasında seyirciye yansıyor."
+    },
+    {
+     "k": "cuedeck/cue-numbering-decimal",
+     "type": "d",
+     "text": "Cue numbers are decimals stored as integers in thousandths, so inserting 12.5 between 12 and 13 never hits float rounding."
+    },
+    {
+     "k": "cuedeck/patch-separate-from-cues",
+     "type": "d",
+     "text": "Patch bilgisi cue'lardan ayrı tutuluyor; turnede salon değişince sadece adresler yeniden atanıyor."
+    },
+    {
+     "k": "cuedeck/asio-audio-removed",
+     "type": "d",
+     "text": "We dropped built-in audio playback; theatres already run a dedicated sound program and we trigger it over OSC."
+    },
+    {
+     "k": "cuedeck/pan-tilt-16bit",
+     "type": "d",
+     "text": "Pan ve tilt içeride 16 bit hesaplanıyor, 8 bit ile yavaş hareketlerde kafalar basamak basamak ilerliyordu."
+    },
+    {
+     "k": "cuedeck/autosave-every-change",
+     "type": "d",
+     "text": "Every edit is committed to disk immediately, there is no save button, because a power cut during focus lost an hour of work."
+    },
+    {
+     "k": "cuedeck/simulator-visualizer",
+     "type": "d",
+     "text": "Sahne önizlemesi basit 2B plan olarak çizilecek, 3B görselleştirme kapsam dışı bırakıldı."
+    },
+    {
+     "k": "cuedeck/keyboard-first-input",
+     "type": "d",
+     "text": "Channel entry follows console syntax typed on the keyboard (1 thru 10 at 50), mouse is secondary."
+    },
+    {
+     "k": "cuedeck/windows-and-linux-only",
+     "type": "d",
+     "text": "İlk sürüm yalnız Windows ve Linux'ta; macOS'ta çoklu ağ kartı davranışını test edecek donanım yok."
+    },
+    {
+     "k": "cuedeck/stuck-channel-after-release",
+     "type": "b",
+     "text": "Releasing a submaster left channels stuck at their last level; fixed by recomputing the merge instead of subtracting the contribution."
+    },
+    {
+     "k": "cuedeck/artnet-broadcast-flood",
+     "type": "b",
+     "text": "Art-Net broadcast salondaki Wi-Fi'ı boğuyordu; ArtPoll yanıtlarına göre unicast göndermeye geçince düzeldi."
+    },
+    {
+     "k": "cuedeck/wrong-network-adapter",
+     "type": "b",
+     "text": "sACN went out on the Wi-Fi card instead of the lighting network; the user must now pick the interface explicitly and it is remembered.",
+     "detail": "If the saved interface disappears, a warning strip is shown instead of silently picking another."
+    },
+    {
+     "k": "cuedeck/fade-jump-on-pause",
+     "type": "b",
+     "text": "Duraklatılan fade devam ettirilince ışık sıçrıyordu; geçen süre duvar saati yerine monoton saatten hesaplanıyor artık.",
+     "detail": "Bilgisayar saati NTP ile güncellenince de aynı sıçrama oluyordu."
+    },
+    {
+     "k": "cuedeck/follow-cue-double-fire",
+     "type": "b",
+     "text": "Auto-follow cues fired twice after going back one step, because the old timer was not cancelled."
+    },
+    {
+     "k": "cuedeck/usb-dmx-dongle-reconnect",
+     "type": "b",
+     "text": "USB DMX adaptörü çekilip takılınca çıkış geri gelmiyordu; port her saniye yeniden taranıyor."
+    },
+    {
+     "k": "cuedeck/gdtf-mode-offset",
+     "type": "b",
+     "text": "GDTF import shifted addresses by one on multi-mode fixtures, offsets in the file start at 1 and we treated them as 0."
+    },
+    {
+     "k": "cuedeck/turkish-locale-filename",
+     "type": "b",
+     "text": "Türkçe Windows'ta büyük İ yüzünden armatür dosyaları bulunamıyordu; karşılaştırma yerelden bağımsız hale getirildi.",
+     "detail": "Sorun yalnız adında i harfi geçen üretici klasörlerinde görülüyordu."
+    },
+    {
+     "k": "cuedeck/color-picker-green-tint",
+     "type": "b",
+     "text": "Color picker produced a green tint on RGBW heads; white channel extraction now uses the fixture's measured white point."
+    },
+    {
+     "k": "cuedeck/memory-leak-meters",
+     "type": "b",
+     "text": "Kanal göstergeleri uzun provalarda belleği şişiriyordu; Svelte aboneliği bileşen kapanınca iptal edilmiyordu.",
+     "detail": "Dört saatlik bir prova kaydıyla yeniden üretildi."
+    },
+    {
+     "k": "cuedeck/laptop-sleep-output-stop",
+     "type": "b",
+     "text": "Laptop went to sleep during the interval and output stopped; the app now holds a wake lock while a show is loaded."
+    },
+    {
+     "k": "cuedeck/cue-list-scroll-lag",
+     "type": "b",
+     "text": "Binlerce satırlık cue listesi kaydırırken takılıyordu; yalnız görünen satırlar çiziliyor."
+    },
+    {
+     "k": "cuedeck/priority-zero-ignored",
+     "type": "b",
+     "text": "Nodes ignored our packets because sACN priority was sent as 0; default is 100 now."
+    },
+    {
+     "k": "cuedeck/osc-port-conflict",
+     "type": "b",
+     "text": "OSC portu ses programıyla çakışınca uygulama sessizce açılıyordu; artık uyarı gösterip boş port öneriyor."
+    },
+    {
+     "k": "cuedeck/crash-on-empty-group",
+     "type": "b",
+     "text": "Selecting an empty group and pressing the encoder wheel crashed with a division by zero in the fan function."
+    },
+    {
+     "k": "cuedeck/universe-limit-tested",
+     "type": "f",
+     "text": "Şimdiye kadar en fazla 32 universe ile test edildi; üstünde paket zamanlaması ölçülmedi."
+    },
+    {
+     "k": "cuedeck/dmx-frame-size",
+     "type": "f",
+     "text": "A DMX universe carries 512 channels and a full frame cannot be refreshed faster than about 44 times per second."
+    },
+    {
+     "k": "cuedeck/pilot-venue-fly-system",
+     "type": "f",
+     "text": "Pilot salondaki eski dimmer'lar yüzde beşin altında titriyor, o salonda alt eşik ayarı kullanılıyor."
+    },
+    {
+     "k": "cuedeck/ci-hardware-loopback",
+     "type": "f",
+     "text": "CI has a small machine with two DMX interfaces wired back to back to verify real output timing.",
+     "detail": "Makine yeniden başlayınca arayüzlerin sırası değişebiliyor, seri numarasıyla eşleniyor."
+    },
+    {
+     "k": "cuedeck/license-gpl-fixtures",
+     "type": "f",
+     "text": "Armatür kütüphanesindeki bazı profiller topluluktan geliyor ve dağıtımda kaynak belirtmek gerekiyor."
+    },
+    {
+     "k": "cuedeck/release-installer-unsigned",
+     "type": "f",
+     "text": "Windows installer is not code signed yet, so SmartScreen warns venue technicians on first launch.",
+     "detail": "A signing certificate has not been bought yet."
+    },
+    {
+     "k": "cuedeck/encoder-wing-hid",
+     "type": "f",
+     "text": "Fiziksel encoder kanadı HID klavye gibi görünüyor, özel sürücü gerektirmiyor."
+    },
+    {
+     "k": "cuedeck/log-location",
+     "type": "f",
+     "text": "Logs rotate daily in the app data folder and keep fourteen days, ask for them first when a venue reports a glitch."
+    },
+    {
+     "k": "cuedeck/designer-reviewer-ece",
+     "type": "f",
+     "text": "Arayüz değişiklikleri birleşmeden önce turneye çıkan bir ışıkçıyla salonda deneniyor."
+    },
+    {
+     "k": "cuedeck/bench-merge-budget",
+     "type": "f",
+     "text": "Merge of all universes must finish under 5 ms per frame; the benchmark fails the build above that.",
+     "detail": "The benchmark runs with 32 universes and every submaster raised."
+    },
+    {
+     "k": "cuedeck/crossfader-hardware-range",
+     "type": "f",
+     "text": "Harici fader paneli 0 ile 127 arasında değer veriyor, uçlarda ölü bölge bırakmak gerekiyor."
+    },
+    {
+     "k": "cuedeck/rdm-not-supported",
+     "type": "f",
+     "text": "RDM discovery is not supported; addresses are set on the fixtures by hand and typed into the patch."
+    },
+    {
+     "k": "cuedeck/print-cue-sheet",
+     "type": "t",
+     "text": "Sahne amiri için cue listesinin PDF dökümü eklenecek, not sütunu ile birlikte."
+    },
+    {
+     "k": "cuedeck/effects-engine-chase",
+     "type": "t",
+     "text": "Build a chase and sine wave effects generator; right now operators fake it with follow cues."
+    },
+    {
+     "k": "cuedeck/import-ascii-showfile",
+     "type": "t",
+     "text": "Eski konsollardan USITT ASCII gösteri dosyası içe aktarma yazılacak."
+    },
+    {
+     "k": "cuedeck/pref-no-unwrap",
+     "type": "p",
+     "text": "User does not want unwrap or expect in the output path; errors there must be logged and the last frame repeated."
+    },
+    {
+     "k": "cuedeck/pref-commit-turkish",
+     "type": "p",
+     "text": "Kullanıcı commit mesajlarını Türkçe ve tek satır istiyor."
+    },
+    {
+     "k": "cuedeck/pref-small-diffs",
+     "type": "p",
+     "text": "User prefers small focused changes and asks to be consulted before any new crate is added."
+    },
+    {
+     "k": "cuedeck/pref-test-before-claim",
+     "type": "p",
+     "text": "Kullanıcı, donanımda denenmemiş bir düzeltme için \"çözüldü\" denmesini istemiyor."
+    },
+    {
+     "k": "cuedeck/pref-english-identifiers",
+     "type": "p",
+     "text": "Code identifiers and comments stay in English even though the interface is translated to Turkish."
+    },
+    {
+     "k": "cuedeck/pref-no-modal-dialogs",
+     "type": "p",
+     "text": "Kullanıcı gösteri sırasında açılan onay pencerelerinden nefret ediyor, uyarılar kenarda küçük şerit olmalı."
+    }
+   ]
+  },
+  "flockbook": {
+   "notes": [
+    {
+     "k": "flockbook/phoenix-liveview-stack",
+     "type": "d",
+     "text": "Kayıt sistemi Elixir, Phoenix LiveView ve Postgres ile yazılıyor; tek geliştirici için ayrı bir ön yüz projesi fazla yük olurdu."
+    },
+    {
+     "k": "flockbook/inbreeding-wright-recursive",
+     "type": "d",
+     "text": "Inbreeding coefficient uses Wright's method over eight generations; deeper pedigrees changed results by less than the breeders care about.",
+     "detail": "The result is cached per mating pair and dropped when an ancestor changes."
+    },
+    {
+     "k": "flockbook/pedigree-closure-table",
+     "type": "d",
+     "text": "Soy ağacı sorguları için ata-torun kapanış tablosu tutuluyor, özyinelemeli sorgu büyük sürülerde saniyeler sürüyordu."
+    },
+    {
+     "k": "flockbook/animal-id-ear-tag",
+     "type": "d",
+     "text": "The national ear tag number is not the primary key, tags get lost and replaced; each animal has an internal UUID plus tag history.",
+     "detail": "Old tag numbers stay searchable."
+    },
+    {
+     "k": "flockbook/soft-delete-animals",
+     "type": "d",
+     "text": "Hayvan kaydı asla silinmiyor, yalnız pasife alınıyor; yavruların soy bilgisi kopmasın."
+    },
+    {
+     "k": "flockbook/registration-state-machine",
+     "type": "d",
+     "text": "Lamb registration moves through draft, submitted, verified and certified states; only the registrar can move backwards.",
+     "detail": "Every backwards move requires a written reason."
+    },
+    {
+     "k": "flockbook/oban-background-jobs",
+     "type": "d",
+     "text": "Arka plan işleri için Oban kullanılıyor; ek bir Redis kurmadan işler Postgres'te kalıyor.",
+     "detail": "Sertifika ve e-posta işleri ayrı kuyruklarda çalışıyor."
+    },
+    {
+     "k": "flockbook/certificate-pdf-typst",
+     "type": "d",
+     "text": "Pedigree certificates are rendered with Typst, because headless Chrome needed too much memory on our small server."
+    },
+    {
+     "k": "flockbook/offline-barn-entry",
+     "type": "d",
+     "text": "Ağılda internet çekmediği için kuzulama girişleri telefonda yerel kuyrukta tutulup sonra gönderiliyor.",
+     "detail": "Aynı kayıt iki kez gitmesin diye istemci her girişe kendi kimliğini veriyor."
+    },
+    {
+     "k": "flockbook/dna-test-attachment",
+     "type": "d",
+     "text": "DNA parentage results are stored as attachments plus a structured verdict, we never parse the laboratory PDF."
+    },
+    {
+     "k": "flockbook/role-based-visibility",
+     "type": "d",
+     "text": "Yetiştirici yalnız kendi sürüsünü düzenleyebiliyor, soy bilgisini ise bütün üyeler görebiliyor.",
+     "detail": "Sekreter rolü bütün sürüleri düzenleyebiliyor."
+    },
+    {
+     "k": "flockbook/password-less-login",
+     "type": "d",
+     "text": "Members sign in with a one time email link; older breeders kept forgetting passwords and calling the secretary."
+    },
+    {
+     "k": "flockbook/weights-in-grams",
+     "type": "d",
+     "text": "Ağırlıklar tam sayı gram olarak saklanıyor, ondalık yuvarlama farkları yarışma sıralamasını değiştiriyordu."
+    },
+    {
+     "k": "flockbook/breed-standard-versioned",
+     "type": "d",
+     "text": "Breed standards are versioned, an animal is judged against the standard valid on its inspection date."
+    },
+    {
+     "k": "flockbook/csv-import-dry-run",
+     "type": "d",
+     "text": "Toplu CSV yükleme önce deneme modunda çalışıp hatalı satırları gösteriyor, onaydan sonra yazıyor.",
+     "detail": "Deneme raporu satır numarası ve sorunlu sütunu gösteriyor."
+    },
+    {
+     "k": "flockbook/ownership-transfer-two-step",
+     "type": "d",
+     "text": "Selling an animal needs confirmation from both seller and buyer before ownership changes in the registry."
+    },
+    {
+     "k": "flockbook/audit-trail-table",
+     "type": "d",
+     "text": "Kayıttaki her değişiklik eski ve yeni değeriyle denetim tablosuna yazılıyor, anlaşmazlıklarda kanıt gerekiyor."
+    },
+    {
+     "k": "flockbook/single-server-deploy",
+     "type": "d",
+     "text": "We deploy a single release to one small VPS with systemd; containers were more moving parts than the association can maintain."
+    },
+    {
+     "k": "flockbook/fees-outside-system",
+     "type": "d",
+     "text": "Aidat ve tescil ücretleri sistemde tahsil edilmiyor, sekreter yalnız \"ödendi\" işareti koyuyor."
+    },
+    {
+     "k": "flockbook/public-search-limited",
+     "type": "d",
+     "text": "Visitors without an account can look up a certificate by its number but see no owner names or addresses."
+    },
+    {
+     "k": "flockbook/mating-suggestion-warning",
+     "type": "d",
+     "text": "Çiftleştirme önerisi yakın akrabayı engellemiyor, sadece uyarıyor; son karar yetiştiricinin."
+    },
+    {
+     "k": "flockbook/dates-without-timezone",
+     "type": "d",
+     "text": "Birth and mating dates are plain dates without timezone, only audit timestamps are UTC."
+    },
+    {
+     "k": "flockbook/i18n-gettext-two-languages",
+     "type": "d",
+     "text": "Arayüz metinleri Gettext ile Türkçe ve İngilizce; yurt dışından alıcılar sertifikayı okuyabilsin."
+    },
+    {
+     "k": "flockbook/search-trigram",
+     "type": "d",
+     "text": "Name and tag search uses Postgres trigram indexes, a separate search service was not worth it for forty thousand animals."
+    },
+    {
+     "k": "flockbook/twin-registration-duplicate",
+     "type": "b",
+     "text": "İkiz kuzular aynı anda girilince biri \"mükerrer\" diye reddediliyordu; benzersizlik kuralına doğum sırası eklendi.",
+     "detail": "Üçüz doğumlar da aynı kuralla çalışıyor."
+    },
+    {
+     "k": "flockbook/inbreeding-cycle-crash",
+     "type": "b",
+     "text": "A wrong parent entry made an animal its own grandfather and the coefficient calculation looped forever; cycles are now rejected on save."
+    },
+    {
+     "k": "flockbook/liveview-reconnect-lost-form",
+     "type": "b",
+     "text": "Bağlantı kopup geri gelince uzun kayıt formu boşalıyordu; form durumu artık otomatik kurtarılıyor."
+    },
+    {
+     "k": "flockbook/certificate-turkish-glyphs",
+     "type": "b",
+     "text": "Sertifikada ş ve ğ harfleri boş kutu çıkıyordu; yazı tipi sunucuya paketle birlikte kondu.",
+     "detail": "Geliştirme makinesinde sistem yazı tipi bulunduğu için hata orada görünmüyordu."
+    },
+    {
+     "k": "flockbook/csv-excel-semicolon",
+     "type": "b",
+     "text": "Excel exports from Turkish machines use semicolons and the importer read one giant column; delimiter is now detected."
+    },
+    {
+     "k": "flockbook/ear-tag-leading-zero",
+     "type": "b",
+     "text": "Küpe numarasının başındaki sıfır içe aktarmada kayboluyordu; alan sayı yerine metin yapıldı."
+    },
+    {
+     "k": "flockbook/email-link-scanner",
+     "type": "b",
+     "text": "Corporate mail scanners opened the login link first and used it up; the link now needs a button press on the landing page.",
+     "detail": "Links still expire after fifteen minutes."
+    },
+    {
+     "k": "flockbook/age-off-by-one",
+     "type": "b",
+     "text": "Yaş hesabı artık yıl doğumlu hayvanlarda bir gün kayıyordu, show sınıfı yanlış çıkıyordu."
+    },
+    {
+     "k": "flockbook/oban-duplicate-certificates",
+     "type": "b",
+     "text": "Retrying a failed job sent members the same certificate email three times; jobs are now unique per certificate."
+    },
+    {
+     "k": "flockbook/photo-upload-orientation",
+     "type": "b",
+     "text": "Telefondan yüklenen koç fotoğrafları yan duruyordu; EXIF yönü uygulanıp meta veri siliniyor."
+    },
+    {
+     "k": "flockbook/closure-table-stale",
+     "type": "b",
+     "text": "Changing an animal's dam left old ancestors in the closure table; the whole subtree is rebuilt in one transaction."
+    },
+    {
+     "k": "flockbook/pagination-jumping-rows",
+     "type": "b",
+     "text": "Sürü listesinde sayfa değişince aynı hayvan iki sayfada görünüyordu; sıralamaya ikinci anahtar olarak id eklendi."
+    },
+    {
+     "k": "flockbook/disk-full-backups",
+     "type": "b",
+     "text": "The server disk filled up with old database dumps and writes failed; retention now keeps only seven daily copies."
+    },
+    {
+     "k": "flockbook/transfer-pending-forever",
+     "type": "b",
+     "text": "Alıcının onaylamadığı satışlar sonsuza kadar beklemede kalıyordu; otuz günde otomatik düşüyor."
+    },
+    {
+     "k": "flockbook/float-score-ties",
+     "type": "b",
+     "text": "Judging scores summed as floats ranked equal animals differently; they are decimals now."
+    },
+    {
+     "k": "flockbook/herd-size-largest",
+     "type": "f",
+     "text": "En büyük üye sürüsünde yaklaşık 1800 baş var, listeler bu boyuta göre denenmeli."
+    },
+    {
+     "k": "flockbook/lambing-season-peak",
+     "type": "f",
+     "text": "Traffic peaks from February to April during lambing, avoid risky deployments in that window."
+    },
+    {
+     "k": "flockbook/registrar-single-person",
+     "type": "f",
+     "text": "Tescil onaylarını tek bir sekreter yapıyor, toplu onay ekranı onun için kritik."
+    },
+    {
+     "k": "flockbook/legacy-access-database",
+     "type": "f",
+     "text": "Eski veriler yirmi yıllık bir Access veritabanından taşındı, 2009 öncesi ana bilgisi sık sık eksik.",
+     "detail": "Eksik analar tahmin edilmiyor, bilinmiyor olarak bırakılıyor."
+    },
+    {
+     "k": "flockbook/gestation-length",
+     "type": "f",
+     "text": "Sheep gestation is about 147 days; the system flags a mating and birth gap outside 138 to 158."
+    },
+    {
+     "k": "flockbook/ministry-export-format",
+     "type": "f",
+     "text": "Bakanlığa yılda bir kez sabit sütunlu XML dosyası gönderiliyor, şema her yıl küçük değişiyor.",
+     "detail": "Gönderimden önce dosya şemaya karşı doğrulanıyor."
+    },
+    {
+     "k": "flockbook/staging-anonymized-copy",
+     "type": "f",
+     "text": "Staging runs on a weekly copy of production with names, phones and addresses scrambled."
+    },
+    {
+     "k": "flockbook/backup-offsite-nightly",
+     "type": "f",
+     "text": "Veritabanı her gece yedeklenip başka bir sağlayıcıdaki depoya şifreli kopyalanıyor."
+    },
+    {
+     "k": "flockbook/test-factory-pedigree",
+     "type": "f",
+     "text": "Tests build three generation families with a factory helper, do not insert parents by hand."
+    },
+    {
+     "k": "flockbook/mobile-share",
+     "type": "f",
+     "text": "Girişlerin çoğu eski Android telefonlardan geliyor, küçük ekran öncelikli düşünülmeli."
+    },
+    {
+     "k": "flockbook/mail-provider-limit",
+     "type": "f",
+     "text": "The mail provider allows 300 messages per hour, bulk announcements must be spread out."
+    },
+    {
+     "k": "flockbook/show-classes",
+     "type": "f",
+     "text": "Sergi sınıfları yaşa ve cinsiyete göre ayrılıyor; sınıf, sergi günündeki yaşla belirleniyor."
+    },
+    {
+     "k": "flockbook/qr-code-certificate",
+     "type": "t",
+     "text": "Sertifikaya doğrulama sayfasına giden bir QR kod eklenecek."
+    },
+    {
+     "k": "flockbook/scrapie-genotype-field",
+     "type": "t",
+     "text": "Add a scrapie resistance genotype field and show it in mating suggestions."
+    },
+    {
+     "k": "flockbook/sms-reminders",
+     "type": "t",
+     "text": "Kuzu tescil süresi dolmadan yetiştiriciye SMS hatırlatması gönderilecek."
+    },
+    {
+     "k": "flockbook/pref-ask-before-migration",
+     "type": "p",
+     "text": "Kullanıcı veritabanı göçü yazılmadan önce şema değişikliğinin anlatılıp onay alınmasını istiyor."
+    },
+    {
+     "k": "flockbook/pref-plain-words-ui",
+     "type": "p",
+     "text": "User wants interface labels in the words shepherds use, not database terms like entity or record."
+    },
+    {
+     "k": "flockbook/pref-no-js-hooks",
+     "type": "p",
+     "text": "User prefers to avoid custom JavaScript hooks unless LiveView truly cannot do it."
+    },
+    {
+     "k": "flockbook/pref-turkish-answers",
+     "type": "p",
+     "text": "Kullanıcı açıklamaları Türkçe ve kısa istiyor, uzun madde listelerinden hoşlanmıyor."
+    },
+    {
+     "k": "flockbook/pref-format-before-commit",
+     "type": "p",
+     "text": "Always run mix format and the tests before committing, the user rejects unformatted diffs."
+    },
+    {
+     "k": "flockbook/pref-no-fake-data-prod",
+     "type": "p",
+     "text": "Kullanıcı, üretim veritabanında deneme kaydı oluşturulmasına kesinlikle karşı."
+    }
+   ]
+  },
+  "marina": {
+   "notes": [
+    {
+     "k": "marina/berth-overlap-exclusion-constraint",
+     "type": "d",
+     "text": "Double-booked berths are prevented by a PostgreSQL exclusion constraint on (berth_id, stay), not by service code, because two desks can save in parallel.",
+     "detail": "needs btree_gist; a violation is SQLSTATE 23P01, StayExceptionHandler turns it into a 409"
+    },
+    {
+     "k": "marina/stay-range-half-open",
+     "type": "d",
+     "text": "Konaklama aralığı yarı açık tutuluyor (giriş dahil, çıkış hariç); yoksa aynı gün ayrılan ve gelen tekne çakışıyor görünüyor.",
+     "detail": "tstzrange(arrival, departure, '[)') kullan, elle <= karşılaştırması yazma"
+    },
+    {
+     "k": "marina/money-stored-as-kurus",
+     "type": "d",
+     "text": "Para tutarları kuruş olarak Long saklanır, double yasak. Ondalıklı toplamlar müşteri ekstresinde 0,01 liralık farklar bırakıyordu."
+    },
+    {
+     "k": "marina/contract-tariff-snapshot",
+     "type": "d",
+     "text": "A signed contract keeps its own copy of the tariff rows, so changing the price list in spring never alters what a customer agreed to."
+    },
+    {
+     "k": "marina/outbox-table-for-messages",
+     "type": "d",
+     "text": "SMS, e-mail and accounting messages go into an outbox table in the same transaction, a worker sends them. Customers had received texts for rolled-back bookings.",
+     "detail": "OutboxSender polls every 2 s with FOR UPDATE SKIP LOCKED"
+    },
+    {
+     "k": "marina/tablet-offline-queue",
+     "type": "d",
+     "text": "Palamar ekibinin tableti çevrimdışı da çalışır: işlemler yerel SQLite kuyruğuna yazılır, bağlantı gelince sırayla gönderilir. Ponton uçlarında kapsama yok."
+    },
+    {
+     "k": "marina/tablet-operation-uuid",
+     "type": "d",
+     "text": "Every tablet action carries a UUID created on the device; the server skips ids it has already seen, so sending the queue again is harmless.",
+     "detail": "seen ids stay 90 days in processed_operation"
+    },
+    {
+     "k": "marina/contract-optimistic-locking",
+     "type": "d",
+     "text": "Sözleşmede version sütunu var: iki ofis aynı kaydı açarsa ikinci kaydeden 409 alır ve farkları görür, ilkinin değişikliği sessizce ezilmez."
+    },
+    {
+     "k": "marina/soft-delete-boats-owners",
+     "type": "d",
+     "text": "Boats and owners are never physically removed, only stamped with deleted_at, because invoices from past years still reference them."
+    },
+    {
+     "k": "marina/meter-readings-append-only",
+     "type": "d",
+     "text": "Sayaç okuması asla güncellenmez, düzeltme yeni satır olarak eklenir; müşteri itiraz edince hangi değeri kimin ne zaman girdiği görünmeli."
+    },
+    {
+     "k": "marina/invoice-number-counter-table",
+     "type": "d",
+     "text": "Fatura numarası sequence'ten değil, satır kilidiyle invoice_counter tablosundan alınır. Mali müşavir boşluksuz numara istiyor, sequence rollback'te atlıyor.",
+     "detail": "yıl başına bir satır, 1 Ocak'ta seri harfi değişir"
+    },
+    {
+     "k": "marina/harbour-map-plain-svg",
+     "type": "d",
+     "text": "Harbour map = one hand-drawn SVG, one element per berth. No map library: we need click targets and a clean A3 print, not zooming."
+    },
+    {
+     "k": "marina/flyway-forward-only",
+     "type": "d",
+     "text": "Flyway only goes forward, no undo scripts. A bad migration is repaired by the next one; the undo files had never been tested."
+    },
+    {
+     "k": "marina/invoicing-job-advisory-lock",
+     "type": "d",
+     "text": "Gece faturalama işi başlarken pg_try_advisory_lock alır, çünkü iki sunucu aynı anda çalıştırınca 212 müşteriye çift fatura kesilmişti."
+    },
+    {
+     "k": "marina/port-authority-retry-backoff",
+     "type": "d",
+     "text": "Arrival reports to the port authority are retried with exponential backoff and random jitter for up to 12 hours; their service is down most nights.",
+     "detail": "first wait 20 s, capped at 1 h, see PortReportRetryPolicy"
+    },
+    {
+     "k": "marina/three-fixed-roles",
+     "type": "d",
+     "text": "Roles stay at three (office, dock, accountant). A permission matrix was discussed and dropped, nobody would maintain it."
+    },
+    {
+     "k": "marina/contract-pdf-from-html",
+     "type": "d",
+     "text": "Sözleşme PDF'i HTML şablonundan headless Chromium ile üretiliyor; eski rapor kütüphanesi ğ, ş ve ı harflerini kutu olarak basıyordu."
+    },
+    {
+     "k": "marina/damage-photo-chunked-upload",
+     "type": "d",
+     "text": "Hull damage photos are uploaded in 512 KB chunks and continue where they stopped, because the pontoon wifi drops every few minutes.",
+     "detail": "unfinished uploads are kept for 48 hours"
+    },
+    {
+     "k": "marina/passport-scans-deleted-after-30-days",
+     "type": "d",
+     "text": "Pasaport ve kimlik taramaları çıkıştan 30 gün sonra otomatik silinir. KVKK gereği işimize yaramayan kişisel veriyi tutmuyoruz."
+    },
+    {
+     "k": "marina/reports-on-read-replica",
+     "type": "d",
+     "text": "Occupancy reports read from the replica, never from the primary; one heavy query froze the front desk on a Saturday in July."
+    },
+    {
+     "k": "marina/pedestals-via-mqtt-gateway",
+     "type": "d",
+     "text": "Power pedestals speak Modbus to a small gateway that publishes to MQTT. The backend never polls them itself, the bus allows only one master."
+    },
+    {
+     "k": "marina/tablet-app-flutter-not-pwa",
+     "type": "d",
+     "text": "Tablet uygulaması Flutter. PWA'yı denedik: Android arka planda sekmeyi öldürünce bekleyen kayıtlar sunucuya gitmiyordu."
+    },
+    {
+     "k": "marina/travel-lift-90-minute-slots",
+     "type": "d",
+     "text": "Vinç randevuları 90 dakikalık sabit dilimlerle verilir; saat serbest seçilince gün ortasında doldurulamayan boşluklar kalıyordu."
+    },
+    {
+     "k": "marina/deposit-kept-as-liability",
+     "type": "d",
+     "text": "Depozito gelir yazılmaz, emanet hesabında bekler; iade ederken faturaya dokunmadan ters kayıt açılır. Denetçi eski yöntemi reddetmişti."
+    },
+    {
+     "k": "marina/dst-night-invoicing-skipped",
+     "type": "b",
+     "text": "Invoicing did not run on 29 March: servers were installed with Berlin time and 02:30 did not exist that night. Cron is in UTC now."
+    },
+    {
+     "k": "marina/turkish-lowercase-boat-search",
+     "type": "b",
+     "text": "Searching for IŞIL did not find the boat Işıl: lowercase() used the root locale. Names are now folded with the Turkish locale into search_name."
+    },
+    {
+     "k": "marina/tablet-queue-stuck-on-422",
+     "type": "b",
+     "text": "Tablet kuyruğu tıkanıyordu: 422 cevabı da ağ hatası sanılıp durmadan yeniden deneniyordu. 4xx alan kayıt artık kuyruktan çıkıp uyarı listesine düşüyor."
+    },
+    {
+     "k": "marina/meter-counter-rollover",
+     "type": "b",
+     "text": "Negative electricity bill: pedestal counters wrap around at 99999 kWh. When a new reading is lower than the last one, we now add 100000."
+    },
+    {
+     "k": "marina/harbour-map-n-plus-one",
+     "type": "b",
+     "text": "Harbour map needed 9 seconds to open: BerthMapService ran one query per berth for the current boat. A single join brought it to 180 ms."
+    },
+    {
+     "k": "marina/friday-connection-pool-exhausted",
+     "type": "b",
+     "text": "Site her cuma 17:00 civarı donuyordu: PDF üretilirken veritabanı bağlantısı 8 saniye açık kalıyor, havuz tükeniyordu. Üretim artık transaction dışında."
+    },
+    {
+     "k": "marina/vat-rounding-per-line",
+     "type": "b",
+     "text": "Muhasebeyle 1 kuruş tutmuyordu: biz KDV'yi toplamdan, onlar satır satır hesaplıyor. Yuvarlama artık her fatura satırında ayrı yapılıyor (HALF_UP)."
+    },
+    {
+     "k": "marina/payment-webhook-processed-twice",
+     "type": "b",
+     "text": "Card payments were booked twice: the provider repeats its webhook if we answer later than 5 s. Event ids now have a unique index.",
+     "detail": "the handler only stores the event and returns 200, booking happens afterwards"
+    },
+    {
+     "k": "marina/gate-card-still-active",
+     "type": "b",
+     "text": "Ayrılan müşterinin kartı ponton kapısını açmaya devam ediyordu: kontrolöre yalnızca yeni kartlar gidiyordu. Artık her gece tam liste gönderiliyor."
+    },
+    {
+     "k": "marina/tablet-clock-expired-token",
+     "type": "b",
+     "text": "Tabletlerde rastgele 401: saatleri 4 dakika geri kaldığı için süresi dolmuş token'ı geçerli sanıyorlardı. Uygulama artık 401 alınca token'ı yeniliyor."
+    },
+    {
+     "k": "marina/august-migration-table-lock",
+     "type": "b",
+     "text": "Ağustosta deploy siteyi 4 dakika durdurdu: migration index eklerken invoice tablosuna yazmayı kilitledi. Büyük tablolarda artık CREATE INDEX CONCURRENTLY.",
+     "detail": "o script için Flyway'de executeInTransaction=false gerekiyor"
+    },
+    {
+     "k": "marina/statement-zip-out-of-memory",
+     "type": "b",
+     "text": "OutOfMemoryError when yearly statements went out: the zip of 900 PDFs was built in a byte array. It is streamed to disk now."
+    },
+    {
+     "k": "marina/sms-double-cost-turkish-letters",
+     "type": "b",
+     "text": "SMS faturası ikiye katlandı: ş, ğ, ı geçen mesaj 160 yerine 70 karakterde bölünüyor. Şablonlar artık Türkçe harfsiz yazılıyor."
+    },
+    {
+     "k": "marina/berth-swap-deferred-constraint",
+     "type": "b",
+     "text": "Swapping two boats always failed with a conflict although the end state was valid. The exclusion constraint is now DEFERRABLE and checked at commit.",
+     "detail": "only MoveService runs SET CONSTRAINTS stay_no_overlap DEFERRED"
+    },
+    {
+     "k": "marina/invoice-test-end-of-month",
+     "type": "b",
+     "text": "InvoiceServiceTest failed only on the last day of a month because it used the real date. Services take a Clock now and tests pin it."
+    },
+    {
+     "k": "marina/berth-count-per-pontoon",
+     "type": "f",
+     "text": "Limanda A'dan K'ye 11 pontonda 640 bağlama yeri var; 25 metreden uzun tekneler yalnızca K pontonunun ucuna sığar."
+    },
+    {
+     "k": "marina/september-renewal-rush",
+     "type": "f",
+     "text": "Kış sezonu 1 Ekim'de başlar; sözleşmelerin yarısı eylülün son haftasında yenilenir, o hafta canlıya sürüm çıkılmaz."
+    },
+    {
+     "k": "marina/staging-overwritten-mondays",
+     "type": "f",
+     "text": "Staging is overwritten every Monday at 04:00 with an anonymised copy of production; anything entered there is gone."
+    },
+    {
+     "k": "marina/port-authority-test-hours",
+     "type": "f",
+     "text": "The port authority test endpoint only answers on weekdays 09:00-17:00; tests against it are tagged external and skipped in CI."
+    },
+    {
+     "k": "marina/backup-restore-drill",
+     "type": "f",
+     "text": "Nightly base backup plus WAL archive, kept 21 days on the NAS; the last full restore drill took 38 minutes.",
+     "detail": "steps are in docs/restore.md, check for WAL gaps first"
+    },
+    {
+     "k": "marina/price-by-area-catamaran",
+     "type": "f",
+     "text": "Bağlama ücreti tam boy çarpı en üzerinden hesaplanır; katamaran ve trimaranlarda sonuç 1,5 ile çarpılır."
+    },
+    {
+     "k": "marina/local-dev-ports",
+     "type": "f",
+     "text": "Local: docker compose up db mqtt keycloak, backend on 8085, front desk on 5173. 8080 is Keycloak, not us."
+    },
+    {
+     "k": "marina/pontoon-f-old-meters",
+     "type": "f",
+     "text": "F pontonundaki 22 sayaç eski model, günde bir kez gece yarısı değer gönderiyor; diğerleri 15 dakikada bir."
+    },
+    {
+     "k": "marina/production-on-premises",
+     "type": "f",
+     "text": "Production: two app servers behind HAProxy, one database machine, all in the harbour office basement. Owner refuses cloud hosting."
+    },
+    {
+     "k": "marina/dock-tablets-android-11",
+     "type": "f",
+     "text": "12 dock tablets, all stuck on Android 11 with 2 GB RAM, the maker ships no updates. So minSdk stays 30."
+    },
+    {
+     "k": "marina/travel-lift-limits",
+     "type": "f",
+     "text": "Vinç sınırı 75 ton ve 7,2 metre genişlik; daha geniş tekneler rampadan römorkla çekiliyor."
+    },
+    {
+     "k": "marina/accounting-file-format",
+     "type": "f",
+     "text": "Muhasebe programı yalnızca sabit genişlikli metin dosyası alır: 17 sütun, CRLF, tarih ggaayyyy; tek hatalı satır tüm dosyayı reddettirir.",
+     "detail": "alan genişlikleri AccountingExport.kt içinde, örnek docs/muhasebe-ornek.txt"
+    },
+    {
+     "k": "marina/todo-gate-controller-sftp",
+     "type": "t",
+     "text": "Todo: the gate controller still gets its card list over plain FTP; switch to SFTP when the new firmware is installed in spring."
+    },
+    {
+     "k": "marina/todo-partition-meter-readings",
+     "type": "t",
+     "text": "Yapılacak: meter_reading 90 milyon satırı geçti, aylık tüketim sorgusu 12 saniye sürüyor; tablo yıllara göre partition'a bölünecek."
+    },
+    {
+     "k": "marina/todo-tariff-edit-screen",
+     "type": "t",
+     "text": "Yapılacak: tarifeler hâlâ elle SQL ile giriliyor; ofis için basit bir düzenleme ekranı yeni sezondan önce yapılmalı."
+    },
+    {
+     "k": "marina/pref-ask-before-new-library",
+     "type": "p",
+     "text": "User wants to be asked before any new library is added; prefers twenty lines of our own code over another dependency."
+    },
+    {
+     "k": "marina/pref-plain-sql-complex-queries",
+     "type": "p",
+     "text": "Kullanıcı karmaşık sorguları ayrı .sql dosyasında düz SQL olarak istiyor; Hibernate Criteria zincirlerini okuyamadığını söyledi."
+    },
+    {
+     "k": "marina/pref-migration-own-commit",
+     "type": "p",
+     "text": "Schema migrations go into a separate commit, never together with application code; the user wants to review them on their own."
+    },
+    {
+     "k": "marina/pref-screen-text-simple-turkish",
+     "type": "p",
+     "text": "Ekran yazıları kısa, 'siz' diliyle ve İngilizce terimsiz olmalı; palamar ekibi 'sync' veya 'submit' görünce ne yapacağını bilmiyor."
+    },
+    {
+     "k": "marina/pref-plan-before-big-change",
+     "type": "p",
+     "text": "If a change touches more than five files, show a short plan first and wait for the user's ok."
+    },
+    {
+     "k": "marina/pref-reports-tables-no-charts",
+     "type": "p",
+     "text": "Raporlarda grafik istemiyor, düz tablo + Excel yeter; müdür sayfayı yazdırıp imzalıyor."
+    }
+   ]
+  },
+  "subtitler": {
+   "notes": [
+    {
+     "k": "subtitler/cue-times-integer-ticks",
+     "type": "d",
+     "text": "Cue times are int64 ticks of 1/120000 s, not double: every common frame rate divides evenly, while floats drifted two frames per hour.",
+     "detail": "convert only through Timebase, it keeps the rate as a fraction like 24000/1001"
+    },
+    {
+     "k": "subtitler/decoder-child-process",
+     "type": "d",
+     "text": "Video decoding lives in a child process with shared memory frames; a broken file used to take the whole editor and unsaved work down.",
+     "detail": "the child is restarted three times, then the clip is marked unreadable"
+    },
+    {
+     "k": "subtitler/project-file-sqlite",
+     "type": "d",
+     "text": "Proje dosyası tek bir SQLite veritabanı; JSON iken iki saatlik filmde her kaydetme dört saniye sürüyordu, şimdi yalnızca değişen satır yazılıyor."
+    },
+    {
+     "k": "subtitler/autosave-recovery-file",
+     "type": "d",
+     "text": "Otomatik kayıt asıl dosyaya dokunmaz, 20 saniyede bir yanındaki .recover dosyasına yazar; çökmeden sonra ilk açılışta geri yükleme önerilir."
+    },
+    {
+     "k": "subtitler/undo-command-objects",
+     "type": "d",
+     "text": "Undo stores command objects instead of copies of the document, to save memory; keystrokes less than 800 ms apart merge into one step."
+    },
+    {
+     "k": "subtitler/encoding-detection-order",
+     "type": "d",
+     "text": "Dosya açarken önce UTF-8 denenir, geçersiz bayt çıkarsa windows-1254 sayılır; eski Türkçe altyazıların çoğu o kodlamada.",
+     "detail": "BOM varsa tahmin yapılmaz; kullanıcı Kodlama menüsünden elle değiştirebilir"
+    },
+    {
+     "k": "subtitler/waveform-peak-cache-key",
+     "type": "d",
+     "text": "Waveform peaks are cached on disk, keyed by size, mtime and a hash of the first 64 KB; hashing a whole 40 GB master took minutes.",
+     "detail": "the format version is part of the file name, old caches are simply ignored"
+    },
+    {
+     "k": "subtitler/qt-widgets-not-qml",
+     "type": "d",
+     "text": "Interface stays on Qt Widgets. The QML prototype was unusable with screen readers and ignored native macOS shortcuts."
+    },
+    {
+     "k": "subtitler/cue-list-visible-rows-only",
+     "type": "d",
+     "text": "Satır listesi sadece ekranda görünen satırları modelden ister; her satıra ayrı widget koymak 5000 satırda arayüzü kilitliyordu."
+    },
+    {
+     "k": "subtitler/lua-plugins-no-file-access",
+     "type": "d",
+     "text": "Plugins are Lua scripts without the io and os modules; they change cues only through our API, because people swap scripts in forums."
+    },
+    {
+     "k": "subtitler/speech-recognition-offline",
+     "type": "d",
+     "text": "Konuşma tanıma whisper.cpp ile kullanıcının bilgisayarında çalışır, bulut yok; stüdyolar yayınlanmamış filmin sesini dışarı yollatmıyor."
+    },
+    {
+     "k": "subtitler/updates-signed-ed25519",
+     "type": "d",
+     "text": "Update packages are signed with ed25519 and checked against a built-in public key, since the files sit on mirrors we do not control.",
+     "detail": "signing happens on the offline release laptop, see docs/release.md"
+    },
+    {
+     "k": "subtitler/settings-in-ini-file",
+     "type": "d",
+     "text": "Ayarlar registry'de değil, kullanıcı klasöründeki INI dosyasında durur; USB bellekten çalışan taşınabilir sürüm de aynı kodu kullanıyor."
+    },
+    {
+     "k": "subtitler/preview-drawn-by-libass",
+     "type": "d",
+     "text": "Preview is drawn by libass, the same renderer as the burned-in export, so line breaks on screen and in the video match."
+    },
+    {
+     "k": "subtitler/job-queue-with-cancel",
+     "type": "d",
+     "text": "Uzun işler (dışa aktarma, tanıma, dalga formu) tek JobQueue'dan geçer ve iptal edilebilir; arayüz iş parçacığında hiçbir şey beklenmez.",
+     "detail": "her iş stop_token'ı en geç 200 ms'de bir yoklamalı"
+    },
+    {
+     "k": "subtitler/ffmpeg-lgpl-dynamic",
+     "type": "d",
+     "text": "FFmpeg: LGPL build, linked dynamically, no x264. The GPL one would force us to publish our source."
+    },
+    {
+     "k": "subtitler/export-temp-file-rename",
+     "type": "d",
+     "text": "Exports are written to a temp file in the target folder and renamed at the end; a full disk once left half a file behind."
+    },
+    {
+     "k": "subtitler/crash-reports-opt-in",
+     "type": "d",
+     "text": "Çökme raporu ancak kullanıcı onaylarsa gönderilir, dosya adları ve altyazı metni çıkarılır; müşteriler gizlilik sözleşmesiyle çalışıyor."
+    },
+    {
+     "k": "subtitler/drop-32-bit-windows",
+     "type": "d",
+     "text": "32 bit Windows sürümü bırakıldı; 4K videoda 2 GB adres sınırı aşılıyordu, kullananların oranı da yüzde birin altındaydı."
+    },
+    {
+     "k": "subtitler/license-offline-14-days",
+     "type": "d",
+     "text": "Lisans internet olmadan 14 gün geçerli kalır, çünkü kurgu odalarındaki makinelerin çoğu ağa bağlı değil.",
+     "detail": "süre dolunca proje yine açılır, yalnızca dışa aktarma kapanır"
+    },
+    {
+     "k": "subtitler/proxy-video-for-4k",
+     "type": "d",
+     "text": "4K sources get a 540p proxy made in the background; scrubbing the original ran at 3 fps on laptops."
+    },
+    {
+     "k": "subtitler/snap-to-shot-change",
+     "type": "d",
+     "text": "Altyazı başlangıcı plan değişimine 3 kareden yakınsa kesme noktasına yapışır; bir iki karelik taşmalar gözü yoruyor."
+    },
+    {
+     "k": "subtitler/golden-image-tolerance",
+     "type": "d",
+     "text": "Renderer tests compare against golden images and accept 2 percent different pixels; font smoothing is not identical on the three CI systems.",
+     "detail": "refresh one at a time with tools/update_golden.py --only NAME"
+    },
+    {
+     "k": "subtitler/shortcut-profiles-importable",
+     "type": "d",
+     "text": "Kısayollar profil dosyası olarak tutulur; başka kurgu programından gelen kullanıcı kendi tuş düzenini içe aktarıp devam edebilsin."
+    },
+    {
+     "k": "subtitler/bluetooth-audio-latency",
+     "type": "b",
+     "text": "Text appeared 200 ms too early, but only with Bluetooth headphones: output latency was ignored. The playback clock now follows the audio device position."
+    },
+    {
+     "k": "subtitler/undo-crash-after-reload",
+     "type": "b",
+     "text": "Proje yeniden yüklenince geri alma çöküyordu: komutlar silinmiş satırlara ham işaretçi tutuyordu. Artık yalnızca CueId saklıyorlar."
+    },
+    {
+     "k": "subtitler/windows-turkish-folder-path",
+     "type": "b",
+     "text": "Adında ş veya ğ geçen klasörden video açılmıyordu: yol ANSI kod sayfasıyla gidiyordu. Windows'ta FFmpeg'e yol artık UTF-8 veriliyor."
+    },
+    {
+     "k": "subtitler/macos-nested-dylib-unsigned",
+     "type": "b",
+     "text": "Version 2.3 refused to start on macOS: the Lua dylib inside the bundle was unsigned. The signing script now covers every nested binary.",
+     "detail": "check with codesign --verify --deep --strict before uploading"
+    },
+    {
+     "k": "subtitler/thumbnail-frame-leak",
+     "type": "b",
+     "text": "Memory grew by 1 GB per hour while scrubbing: thumbnail AVFrames were never freed. They live in a unique_ptr with av_frame_free now."
+    },
+    {
+     "k": "subtitler/waveform-blurry-hidpi",
+     "type": "b",
+     "text": "Yüzde 150 ekran ölçeğinde dalga formu bulanık çıkıyordu, pixmap mantıksal boyutta çiziliyordu. Artık devicePixelRatio ile büyütülüyor."
+    },
+    {
+     "k": "subtitler/seek-lands-on-keyframe",
+     "type": "b",
+     "text": "Seeking landed up to 12 frames too early: av_seek_frame stops at the previous keyframe. We now decode forward until the pts matches."
+    },
+    {
+     "k": "subtitler/srt-dot-milliseconds-skipped",
+     "type": "b",
+     "text": "Bazı SRT dosyalarında satırlar kayboluyordu: milisaniye ayırıcısı nokta olunca ayrıştırıcı sessizce atlıyordu. Nokta da kabul ediliyor, atlanan satır sayısı gösteriliyor."
+    },
+    {
+     "k": "subtitler/close-during-export-deadlock",
+     "type": "b",
+     "text": "Closing the window during an export hung forever: the worker waited on a blocking signal to the GUI thread. Progress now uses queued connections.",
+     "detail": "BlockingQueuedConnection is forbidden in JobQueue workers"
+    },
+    {
+     "k": "subtitler/update-file-in-use",
+     "type": "b",
+     "text": "Güncelleme 'dosya kullanımda' hatasıyla yarım kalıyordu: çözücü alt süreci arkada açık kalıyordu. Kurulum artık önce onu kapatıyor."
+    },
+    {
+     "k": "subtitler/system-locale-decimal-comma",
+     "type": "b",
+     "text": "On Turkish Windows a style value like 1.5 was read as 1: strtod follows the system locale and expects a comma. Replaced by std::from_chars."
+    },
+    {
+     "k": "subtitler/phone-video-variable-frame-rate",
+     "type": "b",
+     "text": "Phone recordings slid out of sync after a few minutes: variable frame rate was treated as constant. Time now comes from each frame's pts."
+    },
+    {
+     "k": "subtitler/spellcheck-typing-lag",
+     "type": "b",
+     "text": "Yazarken takılma oluyordu: yazım denetimi her tuşta bütün projeyi tarıyordu. Şimdi yalnızca değişen satır, son tuştan 300 ms sonra denetleniyor."
+    },
+    {
+     "k": "subtitler/startup-waits-for-network-drive",
+     "type": "b",
+     "text": "Açılış 30 saniye sürüyordu: son dosyalar listesi kopuk ağ sürücüsünü yokluyordu. Kontrol arka plana alındı, 500 ms içinde yanıt yoksa bırakılıyor."
+    },
+    {
+     "k": "subtitler/lua-endless-loop-freeze",
+     "type": "b",
+     "text": "Kullanıcı betiğindeki sonsuz döngü editörü donduruyordu; lua_sethook artık 5 milyon komuttan sonra betiği kesip hata gösteriyor."
+    },
+    {
+     "k": "subtitler/qt-pinned-to-6-7",
+     "type": "f",
+     "text": "Qt pinned to 6.7. Version 6.8 changed table header heights and breaks about 60 golden images."
+    },
+    {
+     "k": "subtitler/build-commands-and-duration",
+     "type": "f",
+     "text": "Build: cmake --preset dev, then cmake --build --preset dev; a cold build takes 11 minutes, with ccache about one."
+    },
+    {
+     "k": "subtitler/debug-symbols-archive",
+     "type": "f",
+     "text": "Debug symbols of every release are in the build archive under symbols/<version>; without them a customer's minidump shows only addresses."
+    },
+    {
+     "k": "subtitler/test-clips-download",
+     "type": "f",
+     "text": "Test clips are not in git: python tools/fetch_clips.py downloads 3.2 GB into testdata/, without them 40 tests are skipped."
+    },
+    {
+     "k": "subtitler/ebu-stl-row-limit",
+     "type": "f",
+     "text": "EBU STL allows only 40 characters per row; broadcasters send the whole file back if a single row is longer."
+    },
+    {
+     "k": "subtitler/log-files-location",
+     "type": "f",
+     "text": "Logs: %LOCALAPPDATA%/subtitler/log on Windows, ~/Library/Logs/subtitler on macOS. Five files of 10 MB rotate."
+    },
+    {
+     "k": "subtitler/studio-reading-speed-limits",
+     "type": "f",
+     "text": "Stüdyoların ortak sınırı: satırda 42 karakter, en çok 2 satır, saniyede 17 karakter; çocuk programlarında saniyede 13.",
+     "detail": "değerler styles/profiles.json içinde, müşteriye göre ezilebilir"
+    },
+    {
+     "k": "subtitler/minimum-gap-between-cues",
+     "type": "f",
+     "text": "Yayıncılar art arda iki altyazı arasında en az 2 kare boşluk istiyor, yoksa dosya kalite denetiminden dönüyor."
+    },
+    {
+     "k": "subtitler/signing-certificate-usb-key",
+     "type": "f",
+     "text": "Windows imza sertifikası derleme makinesine takılı USB anahtarda; anahtar çıkarılırsa paketleme adımı hata vermeden sonsuza kadar bekler."
+    },
+    {
+     "k": "subtitler/oldest-supported-systems",
+     "type": "f",
+     "text": "En eski desteklenen sistemler: Windows 10 22H2, macOS 13, Ubuntu 22.04. Daha eskisi için gelen hatalar kapatılıyor."
+    },
+    {
+     "k": "subtitler/whisper-model-speed",
+     "type": "f",
+     "text": "whisper medium modeli 1,5 GB, bir saatlik sesi 8 çekirdekte 22 dakikada yazıya döküyor; small model özel adları kaçırıyor.",
+     "detail": "modeller ilk kullanımda iner, kurulum paketinde yok"
+    },
+    {
+     "k": "subtitler/ass-colour-order",
+     "type": "f",
+     "text": "ASS'te renk RGB değil BGR sırasıyla yazılır, saydamlık da ters: 00 opak, FF görünmez."
+    },
+    {
+     "k": "subtitler/todo-ttml-export",
+     "type": "t",
+     "text": "Todo: TTML export, two streaming customers asked for it. Right after release 2.6."
+    },
+    {
+     "k": "subtitler/todo-waveform-gpu-drawing",
+     "type": "t",
+     "text": "Yapılacak: dalga formu hâlâ işlemcide çiziliyor, 4K ekranda kaydırma 20 fps'e düşüyor; çizim OpenGL'e taşınacak."
+    },
+    {
+     "k": "subtitler/todo-timeline-accessible-names",
+     "type": "t",
+     "text": "Todo: the timeline has no accessible names, so screen readers stay silent there; the cue table is already fine."
+    },
+    {
+     "k": "subtitler/pref-expected-not-exceptions",
+     "type": "p",
+     "text": "User wants std::expected for errors in new code, no exceptions; one thrown through a Qt slot had crashed the app."
+    },
+    {
+     "k": "subtitler/pref-release-notes-plain-words",
+     "type": "p",
+     "text": "Sürüm notları kullanıcının diliyle yazılsın, 'büyük dosyada çökme giderildi' gibi; sınıf adı ve iç terim olmasın."
+    },
+    {
+     "k": "subtitler/pref-screenshots-for-ui-changes",
+     "type": "p",
+     "text": "Every visible change: user wants before/after screenshots, light and dark theme."
+    },
+    {
+     "k": "subtitler/pref-code-comments-in-english",
+     "type": "p",
+     "text": "Kod yorumları ve değişken adları İngilizce; ekipte Türkçe bilmeyen bir geliştirici var."
+    },
+    {
+     "k": "subtitler/pref-measure-before-optimizing",
+     "type": "p",
+     "text": "No optimisation without numbers: run the bench target before and after, put both results into the commit message."
+    },
+    {
+     "k": "subtitler/pref-no-modal-dialogs",
+     "type": "p",
+     "text": "Kullanıcı modal pencere istemiyor; uyarılar alttaki bildirim şeridinde çıksın, yazma akışı bölünmesin."
+    }
+   ]
+  }
+ },
+ "queries": [
+  {
+   "project": "cuedeck",
+   "q": "sACN default network protocol",
+   "kind": "same",
+   "want": [
+    "cuedeck/sacn-default-protocol"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "GO button second press",
+   "kind": "same",
+   "want": [
+    "cuedeck/go-button-debounce"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "GDTF armatür tanımları",
+   "kind": "same",
+   "want": [
+    "cuedeck/fixture-library-gdtf"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "submaster channels stuck",
+   "kind": "same",
+   "want": [
+    "cuedeck/stuck-channel-after-release"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "yedek konsol sinyal",
+   "kind": "same",
+   "want": [
+    "cuedeck/backup-console-heartbeat"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "automatic updates disabled",
+   "kind": "same",
+   "want": [
+    "cuedeck/no-auto-update"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "varsayılan fade eğrileri",
+   "kind": "inflected",
+   "want": [
+    "cuedeck/fade-curve-s-shape"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "karartmanın çıkış katmanı",
+   "kind": "inflected",
+   "want": [
+    "cuedeck/blackout-hardware-path"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "merging intensities precedence",
+   "kind": "inflected",
+   "want": [
+    "cuedeck/htp-ltp-merge"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "adaptörü takınca çıkışın gelmemesi",
+   "kind": "inflected",
+   "want": [
+    "cuedeck/usb-dmx-dongle-reconnect"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "sleeping laptops stopping outputs",
+   "kind": "inflected",
+   "want": [
+    "cuedeck/laptop-sleep-output-stop"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "kaydırılan listelerdeki takılmalar",
+   "kind": "inflected",
+   "want": [
+    "cuedeck/cue-list-scroll-lag"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "program self-upgrade turned off",
+   "kind": "synonym",
+   "want": [
+    "cuedeck/no-auto-update"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "acil ışık söndürme kestirmesi",
+   "kind": "synonym",
+   "want": [
+    "cuedeck/blackout-hardware-path"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "accidental double trigger protection",
+   "kind": "synonym",
+   "want": [
+    "cuedeck/go-button-debounce"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "parlak görünüm seçeneği yok",
+   "kind": "synonym",
+   "want": [
+    "cuedeck/dark-ui-only"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "ışık cihazı profil içe aktarma",
+   "kind": "synonym",
+   "want": [
+    "cuedeck/fixture-library-gdtf"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "revert history memory usage",
+   "kind": "synonym",
+   "want": [
+    "cuedeck/undo-command-log"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "otomatik kayıt elektrik kesintisi",
+   "kind": "cross",
+   "want": [
+    "cuedeck/autosave-every-change"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "boş grup çökme",
+   "kind": "cross",
+   "want": [
+    "cuedeck/crash-on-empty-group"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "yanlış ağ kartı",
+   "kind": "cross",
+   "want": [
+    "cuedeck/wrong-network-adapter"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "show file database format",
+   "kind": "cross",
+   "want": [
+    "cuedeck/show-file-sqlite"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "Art-Net flooding wifi",
+   "kind": "cross",
+   "want": [
+    "cuedeck/artnet-broadcast-flood"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "moving head stepping slowly",
+   "kind": "cross",
+   "want": [
+    "cuedeck/pan-tilt-16bit"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "timecod freewhel",
+   "kind": "typo",
+   "want": [
+    "cuedeck/midi-timecode-chase"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "trakcing model cues",
+   "kind": "typo",
+   "want": [
+    "cuedeck/tracking-model"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "uzaktan kumnda OSC",
+   "kind": "typo",
+   "want": [
+    "cuedeck/osc-remote-control"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "priorty zero packets",
+   "kind": "typo",
+   "want": [
+    "cuedeck/priority-zero-ignored"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "Türkçe Windos büyük harf",
+   "kind": "typo",
+   "want": [
+    "cuedeck/turkish-locale-filename"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "q": "colr picker gren tint",
+   "kind": "typo",
+   "want": [
+    "cuedeck/color-picker-green-tint"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "Wright inbreeding eight generations",
+   "kind": "same",
+   "want": [
+    "flockbook/inbreeding-wright-recursive"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "Oban Redis",
+   "kind": "same",
+   "want": [
+    "flockbook/oban-background-jobs"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "one time email link",
+   "kind": "same",
+   "want": [
+    "flockbook/password-less-login"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "CSV deneme modu",
+   "kind": "same",
+   "want": [
+    "flockbook/csv-import-dry-run"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "kapanış tablosu soy",
+   "kind": "same",
+   "want": [
+    "flockbook/pedigree-closure-table"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "ownership transfer confirmation",
+   "kind": "same",
+   "want": [
+    "flockbook/ownership-transfer-two-step"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "versioning breed standard",
+   "kind": "inflected",
+   "want": [
+    "flockbook/breed-standard-versioned"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "ağırlıkların saklanması",
+   "kind": "inflected",
+   "want": [
+    "flockbook/weights-in-grams"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "rendering pedigree certificate",
+   "kind": "inflected",
+   "want": [
+    "flockbook/certificate-pdf-typst"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "küpedeki sıfırların kaybolması",
+   "kind": "inflected",
+   "want": [
+    "flockbook/ear-tag-leading-zero"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "searching tags by trigrams",
+   "kind": "inflected",
+   "want": [
+    "flockbook/search-trigram"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "yedeklerin şifrelenerek kopyalanması",
+   "kind": "inflected",
+   "want": [
+    "flockbook/backup-offsite-nightly"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "passwordless authentication for members",
+   "kind": "synonym",
+   "want": [
+    "flockbook/password-less-login"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "hayvan silme yok arşivleme",
+   "kind": "synonym",
+   "want": [
+    "flockbook/soft-delete-animals"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "visitors without login privacy",
+   "kind": "synonym",
+   "want": [
+    "flockbook/public-search-limited"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "koç resimleri dönük",
+   "kind": "synonym",
+   "want": [
+    "flockbook/photo-upload-orientation"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "pregnancy duration check",
+   "kind": "synonym",
+   "want": [
+    "flockbook/gestation-length"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "akraba eşleştirme ikazı",
+   "kind": "synonym",
+   "want": [
+    "flockbook/mating-suggestion-warning"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "twin lambs rejected",
+   "kind": "cross",
+   "want": [
+    "flockbook/twin-registration-duplicate"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "form emptied after disconnect",
+   "kind": "cross",
+   "want": [
+    "flockbook/liveview-reconnect-lost-form"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "sunucu diski doldu",
+   "kind": "cross",
+   "want": [
+    "flockbook/disk-full-backups"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "kuzulama dönemi deploy",
+   "kind": "cross",
+   "want": [
+    "flockbook/lambing-season-peak"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "barn entry without internet",
+   "kind": "cross",
+   "want": [
+    "flockbook/offline-barn-entry"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "unconfirmed sale expiry",
+   "kind": "cross",
+   "want": [
+    "flockbook/transfer-pending-forever"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "inbreding cycel loop",
+   "kind": "typo",
+   "want": [
+    "flockbook/inbreeding-cycle-crash"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "sertifka boş kutu harfler",
+   "kind": "typo",
+   "want": [
+    "flockbook/certificate-turkish-glyphs"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "semicolon imprter Excel",
+   "kind": "typo",
+   "want": [
+    "flockbook/csv-excel-semicolon"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "denetm tablosu",
+   "kind": "typo",
+   "want": [
+    "flockbook/audit-trail-table"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "scrapie genotpye field",
+   "kind": "typo",
+   "want": [
+    "flockbook/scrapie-genotype-field"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "q": "mail provder hourly limit",
+   "kind": "typo",
+   "want": [
+    "flockbook/mail-provider-limit"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "outbox skip locked",
+   "kind": "same",
+   "want": [
+    "marina/outbox-table-for-messages"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "exclusion constraint",
+   "kind": "same",
+   "want": [
+    "marina/berth-overlap-exclusion-constraint",
+    "marina/berth-swap-deferred-constraint"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "gate controller plain FTP",
+   "kind": "same",
+   "want": [
+    "marina/todo-gate-controller-sftp"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "boşluksuz fatura numarası",
+   "kind": "same",
+   "want": [
+    "marina/invoice-number-counter-table"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "depozito ters kayıt",
+   "kind": "same",
+   "want": [
+    "marina/deposit-kept-as-liability"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "vinç 75 ton",
+   "kind": "same",
+   "want": [
+    "marina/travel-lift-limits"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "boat swap conflicts",
+   "kind": "inflected",
+   "want": [
+    "marina/berth-swap-deferred-constraint"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "remove boat owner",
+   "kind": "inflected",
+   "want": [
+    "marina/soft-delete-boats-owners"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "continuing stopped photo upload",
+   "kind": "inflected",
+   "want": [
+    "marina/damage-photo-chunked-upload"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "çift kesilen faturalar",
+   "kind": "inflected",
+   "want": [
+    "marina/invoicing-job-advisory-lock"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "ayrılanların kapı kartları",
+   "kind": "inflected",
+   "want": [
+    "marina/gate-card-still-active"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "tablet kuyruğunun tıkanması",
+   "kind": "inflected",
+   "want": [
+    "marina/tablet-queue-stuck-on-422"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "mooring reserved twice",
+   "kind": "synonym",
+   "want": [
+    "marina/berth-overlap-exclusion-constraint"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "analytics hitting master database",
+   "kind": "synonym",
+   "want": [
+    "marina/reports-on-read-replica"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "resend after harbourmaster outage",
+   "kind": "synonym",
+   "want": [
+    "marina/port-authority-retry-backoff"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "nüfus cüzdanı fotokopisi saklama",
+   "kind": "synonym",
+   "want": [
+    "marina/passport-scans-deleted-after-30-days"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "eşzamanlı düzenleme çakışması",
+   "kind": "synonym",
+   "want": [
+    "marina/contract-optimistic-locking"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "karaya çekme rezervasyon süresi",
+   "kind": "synonym",
+   "want": [
+    "marina/travel-lift-90-minute-slots"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "eksi çıkan elektrik faturası",
+   "kind": "cross",
+   "want": [
+    "marina/meter-counter-rollover"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "test ortamı sıfırlanma günü",
+   "kind": "cross",
+   "want": [
+    "marina/staging-overwritten-mondays"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "imzalı sözleşmede fiyat değişikliği",
+   "kind": "cross",
+   "want": [
+    "marina/contract-tariff-snapshot"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "tablet login fails wrong clock",
+   "kind": "cross",
+   "want": [
+    "marina/tablet-clock-expired-token"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "catamaran mooring fee",
+   "kind": "cross",
+   "want": [
+    "marina/price-by-area-catamaran"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "edit prices without SQL",
+   "kind": "cross",
+   "want": [
+    "marina/todo-tariff-edit-screen"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "migration seperate comit",
+   "kind": "typo",
+   "want": [
+    "marina/pref-migration-own-commit"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "harbuor map 9 secnds",
+   "kind": "typo",
+   "want": [
+    "marina/harbour-map-n-plus-one"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "dock tablets andriod version",
+   "kind": "typo",
+   "want": [
+    "marina/dock-tablets-android-11"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "sayaç okumsı düzeltme",
+   "kind": "typo",
+   "want": [
+    "marina/meter-readings-append-only"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "kdv yuvralama kuruş",
+   "kind": "typo",
+   "want": [
+    "marina/vat-rounding-per-line"
+   ]
+  },
+  {
+   "project": "marina",
+   "q": "muhasbe dosyası sabit genişlikli",
+   "kind": "typo",
+   "want": [
+    "marina/accounting-file-format"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "cold build ccache",
+   "kind": "same",
+   "want": [
+    "subtitler/build-commands-and-duration"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "codesign nested binary",
+   "kind": "same",
+   "want": [
+    "subtitler/macos-nested-dylib-unsigned"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "screen readers",
+   "kind": "same",
+   "want": [
+    "subtitler/qt-widgets-not-qml",
+    "subtitler/todo-timeline-accessible-names"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "taşınabilir sürüm INI",
+   "kind": "same",
+   "want": [
+    "subtitler/settings-in-ini-file"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "whisper medium modeli",
+   "kind": "same",
+   "want": [
+    "subtitler/whisper-model-speed"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "imza sertifikası anahtar",
+   "kind": "same",
+   "want": [
+    "subtitler/signing-certificate-usb-key"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "merged undo steps",
+   "kind": "inflected",
+   "want": [
+    "subtitler/undo-command-objects"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "hangs on window close",
+   "kind": "inflected",
+   "want": [
+    "subtitler/close-during-export-deadlock"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "rename exported temp files",
+   "kind": "inflected",
+   "want": [
+    "subtitler/export-temp-file-rename"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "lisansın internetsiz geçerliliği",
+   "kind": "inflected",
+   "want": [
+    "subtitler/license-offline-14-days"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "betiklerde sonsuz döngüler",
+   "kind": "inflected",
+   "want": [
+    "subtitler/lua-endless-loop-freeze"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "dalga formunu OpenGL'le çizmek",
+   "kind": "inflected",
+   "want": [
+    "subtitler/todo-waveform-gpu-drawing"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "RAM leak dragging playhead",
+   "kind": "synonym",
+   "want": [
+    "subtitler/thumbnail-frame-leak"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "extensions reading disk",
+   "kind": "synonym",
+   "want": [
+    "subtitler/lua-plugins-no-file-access"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "mobile footage timing drift",
+   "kind": "synonym",
+   "want": [
+    "subtitler/phone-video-variable-frame-rate"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "kendiliğinden yedekleme ve kurtarma",
+   "kind": "synonym",
+   "want": [
+    "subtitler/autosave-recovery-file"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "hata bildiriminde kişisel bilgi",
+   "kind": "synonym",
+   "want": [
+    "subtitler/crash-reports-opt-in"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "imla kontrolü klavye gecikmesi",
+   "kind": "synonym",
+   "want": [
+    "subtitler/spellcheck-typing-lag"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "kulaklıkta erken çıkan altyazı",
+   "kind": "cross",
+   "want": [
+    "subtitler/bluetooth-audio-latency"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "kaynak kodu açma zorunluluğu",
+   "kind": "cross",
+   "want": [
+    "subtitler/ffmpeg-lgpl-dynamic"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "test videolarını indirme komutu",
+   "kind": "cross",
+   "want": [
+    "subtitler/test-clips-download"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "minimum frames between subtitles",
+   "kind": "cross",
+   "want": [
+    "subtitler/minimum-gap-between-cues"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "long list freezes interface",
+   "kind": "cross",
+   "want": [
+    "subtitler/cue-list-visible-rows-only"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "release notes wording",
+   "kind": "cross",
+   "want": [
+    "subtitler/pref-release-notes-plain-words"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "wavefrom peaks cache",
+   "kind": "typo",
+   "want": [
+    "subtitler/waveform-peak-cache-key"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "strtod sytem locale coma",
+   "kind": "typo",
+   "want": [
+    "subtitler/system-locale-decimal-comma"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "update packges signed",
+   "kind": "typo",
+   "want": [
+    "subtitler/updates-signed-ed25519"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "klasörden vidoe açılmıyor",
+   "kind": "typo",
+   "want": [
+    "subtitler/windows-turkish-folder-path"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "satırda 42 karkter sınırı",
+   "kind": "typo",
+   "want": [
+    "subtitler/studio-reading-speed-limits"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "q": "proje dosysı veritabanı",
+   "kind": "typo",
+   "want": [
+    "subtitler/project-file-sqlite"
+   ]
+  }
+ ],
+ "no_answer": [
+  {
+   "project": "cuedeck",
+   "q": "video projector mapping"
+  },
+  {
+   "project": "cuedeck",
+   "q": "duman makinesi zamanlayıcı"
+  },
+  {
+   "project": "cuedeck",
+   "q": "user accounts and permissions"
+  },
+  {
+   "project": "cuedeck",
+   "q": "bulut yedekleme senkronizasyonu"
+  },
+  {
+   "project": "cuedeck",
+   "q": "iPad companion app"
+  },
+  {
+   "project": "cuedeck",
+   "q": "lisans anahtarı doğrulama"
+  },
+  {
+   "project": "cuedeck",
+   "q": "laser safety interlock"
+  },
+  {
+   "project": "cuedeck",
+   "q": "pixel mapping LED strips"
+  },
+  {
+   "project": "cuedeck",
+   "q": "plugin system scripting"
+  },
+  {
+   "project": "cuedeck",
+   "q": "enerji tüketimi raporu"
+  },
+  {
+   "project": "cuedeck",
+   "q": "touchscreen multitouch gestures"
+  },
+  {
+   "project": "cuedeck",
+   "q": "çoklu kullanıcı aynı anda düzenleme"
+  },
+  {
+   "project": "cuedeck",
+   "q": "crash reporting telemetry upload"
+  },
+  {
+   "project": "cuedeck",
+   "q": "astronomical clock scheduling"
+  },
+  {
+   "project": "cuedeck",
+   "q": "font size accessibility setting"
+  },
+  {
+   "project": "cuedeck",
+   "q": "dimmer eğrisi kalibrasyon sihirbazı"
+  },
+  {
+   "project": "cuedeck",
+   "q": "Docker build image"
+  },
+  {
+   "project": "cuedeck",
+   "q": "yazıcı etiketleri kablo"
+  },
+  {
+   "project": "cuedeck",
+   "q": "voice command triggering"
+  },
+  {
+   "project": "cuedeck",
+   "q": "follow spot operator headset"
+  },
+  {
+   "project": "flockbook",
+   "q": "wool yield tracking"
+  },
+  {
+   "project": "flockbook",
+   "q": "süt verimi kaydı"
+  },
+  {
+   "project": "flockbook",
+   "q": "vaccination schedule reminders"
+  },
+  {
+   "project": "flockbook",
+   "q": "yem tüketimi takibi"
+  },
+  {
+   "project": "flockbook",
+   "q": "online credit card payment"
+  },
+  {
+   "project": "flockbook",
+   "q": "canlı açık artırma"
+  },
+  {
+   "project": "flockbook",
+   "q": "GPS collar location"
+  },
+  {
+   "project": "flockbook",
+   "q": "two factor authentication"
+  },
+  {
+   "project": "flockbook",
+   "q": "GraphQL public API"
+  },
+  {
+   "project": "flockbook",
+   "q": "veteriner randevusu"
+  },
+  {
+   "project": "flockbook",
+   "q": "dark mode toggle"
+  },
+  {
+   "project": "flockbook",
+   "q": "slaughter weight report"
+  },
+  {
+   "project": "flockbook",
+   "q": "çoban köpeği kaydı"
+  },
+  {
+   "project": "flockbook",
+   "q": "chat between members"
+  },
+  {
+   "project": "flockbook",
+   "q": "Kubernetes autoscaling"
+  },
+  {
+   "project": "flockbook",
+   "q": "elektronik imza sertifika"
+  },
+  {
+   "project": "flockbook",
+   "q": "barcode scanner RFID reader"
+  },
+  {
+   "project": "flockbook",
+   "q": "mera rotasyon planı"
+  },
+  {
+   "project": "flockbook",
+   "q": "semen straw inventory"
+  },
+  {
+   "project": "flockbook",
+   "q": "KVKK veri silme talebi"
+  },
+  {
+   "project": "marina",
+   "q": "fuel pump integration"
+  },
+  {
+   "project": "marina",
+   "q": "tablet battery life"
+  },
+  {
+   "project": "marina",
+   "q": "forgotten password flow"
+  },
+  {
+   "project": "marina",
+   "q": "late payment interest rate"
+  },
+  {
+   "project": "marina",
+   "q": "Redis cache eviction"
+  },
+  {
+   "project": "marina",
+   "q": "crew shift schedule"
+  },
+  {
+   "project": "marina",
+   "q": "public API rate limit"
+  },
+  {
+   "project": "marina",
+   "q": "test coverage threshold"
+  },
+  {
+   "project": "marina",
+   "q": "log level production"
+  },
+  {
+   "project": "marina",
+   "q": "overdue invoice reminders"
+  },
+  {
+   "project": "marina",
+   "q": "bekleme listesi sıralaması"
+  },
+  {
+   "project": "marina",
+   "q": "otopark plaka tanıma"
+  },
+  {
+   "project": "marina",
+   "q": "döviz kuru kaynağı"
+  },
+  {
+   "project": "marina",
+   "q": "tekne sigorta poliçesi bitişi"
+  },
+  {
+   "project": "marina",
+   "q": "güvenlik kamerası kayıtları"
+  },
+  {
+   "project": "marina",
+   "q": "müşteri memnuniyet anketi"
+  },
+  {
+   "project": "marina",
+   "q": "e-imza sağlayıcısı"
+  },
+  {
+   "project": "marina",
+   "q": "erken ödeme indirimi"
+  },
+  {
+   "project": "marina",
+   "q": "çamaşırhane jeton satışı"
+  },
+  {
+   "project": "marina",
+   "q": "kışlama kızak stok"
+  },
+  {
+   "project": "subtitler",
+   "q": "karaoke effect timing"
+  },
+  {
+   "project": "subtitler",
+   "q": "right to left Arabic"
+  },
+  {
+   "project": "subtitler",
+   "q": "DVD image subtitle OCR"
+  },
+  {
+   "project": "subtitler",
+   "q": "HDR tone mapping"
+  },
+  {
+   "project": "subtitler",
+   "q": "command line batch convert"
+  },
+  {
+   "project": "subtitler",
+   "q": "clang-tidy rules"
+  },
+  {
+   "project": "subtitler",
+   "q": "mouse wheel zoom"
+  },
+  {
+   "project": "subtitler",
+   "q": "export bitrate setting"
+  },
+  {
+   "project": "subtitler",
+   "q": "merge two subtitle files"
+  },
+  {
+   "project": "subtitler",
+   "q": "trial version watermark"
+  },
+  {
+   "project": "subtitler",
+   "q": "makine çevirisi servisi"
+  },
+  {
+   "project": "subtitler",
+   "q": "konuşmacı adı etiketi"
+  },
+  {
+   "project": "subtitler",
+   "q": "diyalog listesi yazdırma"
+  },
+  {
+   "project": "subtitler",
+   "q": "ses kanalı seçimi"
+  },
+  {
+   "project": "subtitler",
+   "q": "flatpak paketi"
+  },
+  {
+   "project": "subtitler",
+   "q": "öğrenci indirimi"
+  },
+  {
+   "project": "subtitler",
+   "q": "sürükle bırak içe aktarma"
+  },
+  {
+   "project": "subtitler",
+   "q": "dublaj ses kaydı"
+  },
+  {
+   "project": "subtitler",
+   "q": "özel sözlük ekleme"
+  },
+  {
+   "project": "subtitler",
+   "q": "çoklu monitör pencere düzeni"
+  }
+ ],
+ "prompts": [
+  {
+   "project": "cuedeck",
+   "text": "provada go'ya iki kere basınca iki cue birden gidiyo mu hala, bi bak",
+   "want": [
+    "cuedeck/go-button-debounce"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "text": "can you add a serde crate or whatever to make this export easier, just go ahead",
+   "want": [
+    "cuedeck/pref-small-diffs"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "text": "dmx gönderen thread'de bi unwrap koyup geçsek olur mu şimdilik",
+   "want": [
+    "cuedeck/pref-no-unwrap"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "text": "the venue says their nodes see nothing from us on sacn, any idea why",
+   "want": [
+    "cuedeck/wrong-network-adapter",
+    "cuedeck/priority-zero-ignored"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "text": "ışık masasına açık tema ekleyelim mi, biri istedi",
+   "want": [
+    "cuedeck/dark-ui-only"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "text": "add an are you sure popup when someone deletes a cue during a show",
+   "want": [
+    "cuedeck/pref-no-modal-dialogs"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "text": "usb adaptör kablosu çıktı geri taktım ışık gelmiyor",
+   "want": [
+    "cuedeck/usb-dmx-dongle-reconnect"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "text": "lets add a check for updates on startup, should be quick",
+   "want": [
+    "cuedeck/no-auto-update"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "text": "fade'i durdurup devam ettirince bi zıplama var sanki yine",
+   "want": [
+    "cuedeck/fade-jump-on-pause"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "text": "i want to bump the channel count to 64 universes, will it cope",
+   "want": [
+    "cuedeck/universe-limit-tested",
+    "cuedeck/bench-merge-budget"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "text": "salondaki teknisyen kurarken windows uyarı veriyor diyo normal mi",
+   "want": [
+    "cuedeck/release-installer-unsigned"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "text": "a venue reported a random flicker last night, where do i start looking",
+   "want": [
+    "cuedeck/log-location"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "text": "commit at bunu artık",
+   "want": [
+    "cuedeck/pref-commit-turkish"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "text": "moving heads look jerky on slow sweeps, can you check the math",
+   "want": [
+    "cuedeck/pan-tilt-16bit"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "text": "bu fix tamam mı, çözüldü yazayım mı müşteriye",
+   "want": [
+    "cuedeck/pref-test-before-claim"
+   ]
+  },
+  {
+   "project": "cuedeck",
+   "text": "bu fonksiyonun adını daha anlaşılır yap",
+   "want": []
+  },
+  {
+   "project": "cuedeck",
+   "text": "can you tidy up the imports in this file",
+   "want": []
+  },
+  {
+   "project": "cuedeck",
+   "text": "şu testi neden fail ediyor anlamadım",
+   "want": []
+  },
+  {
+   "project": "cuedeck",
+   "text": "what does this lifetime error even mean",
+   "want": []
+  },
+  {
+   "project": "cuedeck",
+   "text": "bu dosyayı ikiye bölelim çok uzadı",
+   "want": []
+  },
+  {
+   "project": "cuedeck",
+   "text": "write a quick docstring for the struct above",
+   "want": []
+  },
+  {
+   "project": "cuedeck",
+   "text": "git'te son commiti geri almak istiyorum",
+   "want": []
+  },
+  {
+   "project": "cuedeck",
+   "text": "this regex is wrong somewhere, fix pls",
+   "want": []
+  },
+  {
+   "project": "cuedeck",
+   "text": "butonun padding'i biraz fazla, azalt",
+   "want": []
+  },
+  {
+   "project": "cuedeck",
+   "text": "explain the difference between Arc and Rc again",
+   "want": []
+  },
+  {
+   "project": "cuedeck",
+   "text": "readme'ye kurulum adımlarını yaz",
+   "want": []
+  },
+  {
+   "project": "cuedeck",
+   "text": "rename that variable to something shorter",
+   "want": []
+  },
+  {
+   "project": "cuedeck",
+   "text": "değişiklikleri özetler misin",
+   "want": []
+  },
+  {
+   "project": "cuedeck",
+   "text": "why is cargo compiling so slowly today",
+   "want": []
+  },
+  {
+   "project": "cuedeck",
+   "text": "tamam devam et",
+   "want": []
+  },
+  {
+   "project": "flockbook",
+   "text": "kuzu tablosuna yeni bir kolon ekle doğum ağırlığı notu için",
+   "want": [
+    "flockbook/pref-ask-before-migration"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "text": "the secretary wants to deploy the big refactor in march, ok?",
+   "want": [
+    "flockbook/lambing-season-peak"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "text": "üyeler giriş linki çalışmıyor diyor, kullanılmış görünüyormuş",
+   "want": [
+    "flockbook/email-link-scanner"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "text": "can we send the announcement to all 2000 members right now",
+   "want": [
+    "flockbook/mail-provider-limit"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "text": "bu hayvanı silelim yanlış girilmiş",
+   "want": [
+    "flockbook/soft-delete-animals"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "text": "import of the breeder's excel file shows everything in one column",
+   "want": [
+    "flockbook/csv-excel-semicolon"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "text": "sertifika pdf'inde harfler yine bozuk çıkıyor",
+   "want": [
+    "flockbook/certificate-turkish-glyphs"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "text": "add a little js hook to auto focus the next input",
+   "want": [
+    "flockbook/pref-no-js-hooks"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "text": "üretimde bi test koyunu açıp deneyelim hızlıca",
+   "want": [
+    "flockbook/pref-no-fake-data-prod"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "text": "changed a ewe's mother and the pedigree still shows old grandparents",
+   "want": [
+    "flockbook/closure-table-stale"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "text": "commit this when you're done",
+   "want": [
+    "flockbook/pref-format-before-commit"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "text": "ana baba yanlış girilince hesaplama takılıp kalıyor gibi",
+   "want": [
+    "flockbook/inbreeding-cycle-crash"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "text": "i need a realistic family tree in this test, how should i set it up",
+   "want": [
+    "flockbook/test-factory-pedigree"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "text": "formdaki \"entity status\" yazısı kötü duruyor ne yazsak",
+   "want": [
+    "flockbook/pref-plain-words-ui"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "text": "some members got the certificate mail several times again",
+   "want": [
+    "flockbook/oban-duplicate-certificates"
+   ]
+  },
+  {
+   "project": "flockbook",
+   "text": "şu modülün testlerini çalıştır bakalım ne diyo",
+   "want": []
+  },
+  {
+   "project": "flockbook",
+   "text": "can you explain what this pipe chain does",
+   "want": []
+  },
+  {
+   "project": "flockbook",
+   "text": "bu fonksiyon çok iç içe, sadeleştir",
+   "want": []
+  },
+  {
+   "project": "flockbook",
+   "text": "fix the compiler warning about the unused alias",
+   "want": []
+  },
+  {
+   "project": "flockbook",
+   "text": "pattern match hatası alıyorum yardım et",
+   "want": []
+  },
+  {
+   "project": "flockbook",
+   "text": "the heex template indentation is all over the place",
+   "want": []
+  },
+  {
+   "project": "flockbook",
+   "text": "branch adını değiştirmek istiyorum nasıl yapılır",
+   "want": []
+  },
+  {
+   "project": "flockbook",
+   "text": "whats a good name for this helper",
+   "want": []
+  },
+  {
+   "project": "flockbook",
+   "text": "tablodaki kolon başlıklarını ortala",
+   "want": []
+  },
+  {
+   "project": "flockbook",
+   "text": "write a commit message for the staged changes",
+   "want": []
+  },
+  {
+   "project": "flockbook",
+   "text": "bu yorum satırını ingilizceye çevir",
+   "want": []
+  },
+  {
+   "project": "flockbook",
+   "text": "is Enum.reduce better than a for comprehension here",
+   "want": []
+  },
+  {
+   "project": "flockbook",
+   "text": "bir önceki değişikliği geri al",
+   "want": []
+  },
+  {
+   "project": "flockbook",
+   "text": "ok looks good, next",
+   "want": []
+  },
+  {
+   "project": "flockbook",
+   "text": "logda bir şey yazmıyor, IO.inspect ekle şuraya",
+   "want": []
+  },
+  {
+   "project": "marina",
+   "text": "aylık doluluk raporu için yeni bir endpoint yaz, altına da bir çubuk grafik koy, müdür sevinir",
+   "want": [
+    "marina/reports-on-read-replica",
+    "marina/pref-reports-tables-no-charts"
+   ]
+  },
+  {
+   "project": "marina",
+   "text": "filtering invoices by due date takes forever on prod, just throw an index on the invoice table and ship it together with the filter change",
+   "want": [
+    "marina/august-migration-table-lock",
+    "marina/pref-migration-own-commit"
+   ]
+  },
+  {
+   "project": "marina",
+   "text": "PortAuthorityClientIT keeps timing out on my laptop, its 9pm and i want to go home. what did you break",
+   "want": [
+    "marina/port-authority-test-hours"
+   ]
+  },
+  {
+   "project": "marina",
+   "text": "sms şablonlarına bir tane daha ekle: 'Sayın müşterimiz, bağlama sözleşmeniz ay sonunda bitiyor, yenilemek için ofise uğrayınız'",
+   "want": [
+    "marina/sms-double-cost-turkish-letters"
+   ]
+  },
+  {
+   "project": "marina",
+   "text": "the save button on the mooring form looks weird, call it Submit and make it blue",
+   "want": [
+    "marina/pref-screen-text-simple-turkish"
+   ]
+  },
+  {
+   "project": "marina",
+   "text": "sözleşme çıktısının altına qr kod koymamız lazım, hazır bi pdf kütüphanesi vardır, ekle hallet",
+   "want": [
+    "marina/contract-pdf-from-html",
+    "marina/pref-ask-before-new-library"
+   ]
+  },
+  {
+   "project": "marina",
+   "text": "yeni sürüm hazır sayılır, 27 eylülde canlıya alalım",
+   "want": [
+    "marina/september-renewal-rush"
+   ]
+  },
+  {
+   "project": "marina",
+   "text": "office says typing İPEK into the boat search finds nothing but ipek works. thought we fixed that?",
+   "want": [
+    "marina/turkish-lowercase-boat-search"
+   ]
+  },
+  {
+   "project": "marina",
+   "text": "muhasebeden yine aradilar, agustos toplami 1 kurus tutmuyormus. nereden geliyor bu fark ya",
+   "want": [
+    "marina/vat-rounding-per-line",
+    "marina/money-stored-as-kurus"
+   ]
+  },
+  {
+   "project": "marina",
+   "text": "why all this table and worker stuff, cant the booking controller just call the sms api directly",
+   "want": [
+    "marina/outbox-table-for-messages"
+   ]
+  },
+  {
+   "project": "marina",
+   "text": "started the backend but localhost:8080 shows some login page, wrong port?",
+   "want": [
+    "marina/local-dev-ports"
+   ]
+  },
+  {
+   "project": "marina",
+   "text": "geçen cuma staging'e deneme için 30 tane tekne girmiştim, bugün hiçbiri yok. sen mi sildin",
+   "want": [
+    "marina/staging-overwritten-mondays"
+   ]
+  },
+  {
+   "project": "marina",
+   "text": "i need all contracts ending next month with owner, berth, tariff and open invoices, probably 5 or 6 joins, write the query",
+   "want": [
+    "marina/pref-plain-sql-complex-queries"
+   ]
+  },
+  {
+   "project": "marina",
+   "text": "kodda owner geçen her yer customer olsun, 40 dosya falan tutar, basla hemen",
+   "want": [
+    "marina/pref-plan-before-big-change"
+   ]
+  },
+  {
+   "project": "marina",
+   "text": "flutter builds are killing me, why isnt the tablet thing just a web page",
+   "want": [
+    "marina/tablet-app-flutter-not-pwa"
+   ]
+  },
+  {
+   "project": "marina",
+   "text": "tamamdır eline sağlık",
+   "want": []
+  },
+  {
+   "project": "marina",
+   "text": "whats the difference between let and also in kotlin again",
+   "want": []
+  },
+  {
+   "project": "marina",
+   "text": "son yaptığın değişikliği geri al, eski hali daha iyiydi",
+   "want": []
+  },
+  {
+   "project": "marina",
+   "text": "BoatMapper'da aynı import iki kere var, birini siler misin",
+   "want": []
+  },
+  {
+   "project": "marina",
+   "text": "no not that one, the BerthDto under api/",
+   "want": []
+  },
+  {
+   "project": "marina",
+   "text": "bu metot kayıt yoksa ne döndürüyor, null mı boş liste mi",
+   "want": []
+  },
+  {
+   "project": "marina",
+   "text": "rename b to berth in that loop pls, i cant read it",
+   "want": []
+  },
+  {
+   "project": "marina",
+   "text": "çok uzun yazmışsın, iki cümleyle özetle",
+   "want": []
+  },
+  {
+   "project": "marina",
+   "text": "gradle says unresolved reference: toOwnerDto, did you forget to save",
+   "want": []
+  },
+  {
+   "project": "marina",
+   "text": "bi dakka telefon geldi",
+   "want": []
+  },
+  {
+   "project": "marina",
+   "text": "NullPointerException at BerthController.kt:48, what is null there",
+   "want": []
+  },
+  {
+   "project": "marina",
+   "text": "sözleşme formundaki notlar alanını textarea yap, tek satıra sığmıyor",
+   "want": []
+  },
+  {
+   "project": "marina",
+   "text": "show me the last 5 commits on this branch",
+   "want": []
+  },
+  {
+   "project": "marina",
+   "text": "InvoiceRow'un alanlarını alfabetik sıraya koy",
+   "want": []
+  },
+  {
+   "project": "marina",
+   "text": "turn this when block into a map lookup and add a test for the default case",
+   "want": []
+  },
+  {
+   "project": "subtitler",
+   "text": "şu tick çevirmeleri çok uğraştırıyor, süreyi saniye cinsinden double tutsak ne kaybederiz",
+   "want": [
+    "subtitler/cue-times-integer-ticks"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "text": "qt 6.8 is out since a while, lets bump it",
+   "want": [
+    "subtitler/qt-pinned-to-6-7"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "text": "add a little toggle to the toolbar that hides the waveform, any icon will do",
+   "want": [
+    "subtitler/pref-screenshots-for-ui-changes"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "text": "dalga formunu kaydirirken 4k ekranda takiliyor, su cizimi bi hizlandirsana",
+   "want": [
+    "subtitler/todo-waveform-gpu-drawing",
+    "subtitler/pref-measure-before-optimizing"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "text": "if the srt is empty the parser returns garbage, just throw there",
+   "want": [
+    "subtitler/pref-expected-not-exceptions"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "text": "müşteri 2.4.1'den crash dump atmış ama içinde sadece adresler var, fonksiyon adı falan yok. nasıl okuyacağım bunu",
+   "want": [
+    "subtitler/debug-symbols-archive"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "text": "a tv station sent our stl back, rows too long they say. but our limit is 42 and we respect it??",
+   "want": [
+    "subtitler/ebu-stl-row-limit",
+    "subtitler/studio-reading-speed-limits"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "text": "since i put libzip.dylib into the app bundle the mac build wont open on the test machine, on mine its fine",
+   "want": [
+    "subtitler/macos-nested-dylib-unsigned"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "text": "konuşma tanımayı kendi sunucumuza taşısak ya, kullanıcının laptopu yanıyor",
+   "want": [
+    "subtitler/speech-recognition-offline"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "text": "red text comes out blue in the exported .ass file, wtf",
+   "want": [
+    "subtitler/ass-colour-order"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "text": "ayarlarda saçma bir değer girilirse uyarı penceresi açılsın, tamam'a basmadan devam edemesin",
+   "want": [
+    "subtitler/pref-no-modal-dialogs",
+    "subtitler/pref-screenshots-for-ui-changes"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "text": "mergeCues fonksiyonuna ne yaptığını anlatan türkçe yorum satırları ekle, kimse anlamıyor",
+   "want": [
+    "subtitler/pref-code-comments-in-english"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "text": "someone on windows 8 reports it doesnt even start, can you look into it",
+   "want": [
+    "subtitler/oldest-supported-systems"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "text": "write up whats new in 2.5 for the website, you have the commit list",
+   "want": [
+    "subtitler/pref-release-notes-plain-words"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "text": "önizlemeyi libass yerine qpainter ile kendimiz çizsek daha kolay olmaz mı",
+   "want": [
+    "subtitler/preview-drawn-by-libass"
+   ]
+  },
+  {
+   "project": "subtitler",
+   "text": "süper oldu teşekkürler",
+   "want": []
+  },
+  {
+   "project": "subtitler",
+   "text": "what does std::move do on a const object",
+   "want": []
+  },
+  {
+   "project": "subtitler",
+   "text": "yanlış dosyayı açtın, CueModel.cpp olacaktı",
+   "want": []
+  },
+  {
+   "project": "subtitler",
+   "text": "typo in the method name, recieveFrame -> receiveFrame",
+   "want": []
+  },
+  {
+   "project": "subtitler",
+   "text": "git diff'i bi göster",
+   "want": []
+  },
+  {
+   "project": "subtitler",
+   "text": "wait stop, dont touch the header",
+   "want": []
+  },
+  {
+   "project": "subtitler",
+   "text": "CueSelectionModel hangi dosyada tanımlı",
+   "want": []
+  },
+  {
+   "project": "subtitler",
+   "text": "linker says undefined reference to vtable for ExportPanel, what is that supposed to mean",
+   "want": []
+  },
+  {
+   "project": "subtitler",
+   "text": "include'ları alfabetik diz, qt olanlar en altta kalsın",
+   "want": []
+  },
+  {
+   "project": "subtitler",
+   "text": "make that helper static, nobody else calls it",
+   "want": []
+  },
+  {
+   "project": "subtitler",
+   "text": "videoPath parametresi burada neden referansla geliyor, kopya değil",
+   "want": []
+  },
+  {
+   "project": "subtitler",
+   "text": "is size_t unsigned on every platform?",
+   "want": []
+  },
+  {
+   "project": "subtitler",
+   "text": "remove the unused variables in SrtReader.cpp, compiler is complaining",
+   "want": []
+  },
+  {
+   "project": "subtitler",
+   "text": "cevabı madde madde yazar mısın",
+   "want": []
+  },
+  {
+   "project": "subtitler",
+   "text": "yarın devam ederiz, ben çıkıyorum",
+   "want": []
+  }
+ ],
+ "cross": [
+  {
+   "from": "cuedeck",
+   "q": "Türkçe karakterler çıktıda boş kutu",
+   "want": [
+    [
+     "flockbook",
+     "flockbook/certificate-turkish-glyphs"
+    ]
+   ]
+  },
+  {
+   "from": "cuedeck",
+   "q": "CSV import semicolon delimiter",
+   "want": [
+    [
+     "flockbook",
+     "flockbook/csv-excel-semicolon"
+    ]
+   ]
+  },
+  {
+   "from": "cuedeck",
+   "q": "disk dolunca yazma hatası",
+   "want": [
+    [
+     "flockbook",
+     "flockbook/disk-full-backups"
+    ]
+   ]
+  },
+  {
+   "from": "cuedeck",
+   "q": "liste sayfalarında tekrar eden satır",
+   "want": [
+    [
+     "flockbook",
+     "flockbook/pagination-jumping-rows"
+    ]
+   ]
+  },
+  {
+   "from": "cuedeck",
+   "q": "phone photo rotated wrong",
+   "want": [
+    [
+     "flockbook",
+     "flockbook/photo-upload-orientation"
+    ]
+   ]
+  },
+  {
+   "from": "cuedeck",
+   "q": "ondalık toplam eşitlik sıralaması",
+   "want": [
+    [
+     "flockbook",
+     "flockbook/float-score-ties"
+    ]
+   ]
+  },
+  {
+   "from": "cuedeck",
+   "q": "who changed what history",
+   "want": [
+    [
+     "flockbook",
+     "flockbook/audit-trail-table"
+    ]
+   ]
+  },
+  {
+   "from": "cuedeck",
+   "q": "retried job sends duplicates",
+   "want": [
+    [
+     "flockbook",
+     "flockbook/oban-duplicate-certificates"
+    ]
+   ]
+  },
+  {
+   "from": "flockbook",
+   "q": "bellek sızıntısı abonelik iptali",
+   "want": [
+    [
+     "cuedeck",
+     "cuedeck/memory-leak-meters"
+    ]
+   ]
+  },
+  {
+   "from": "flockbook",
+   "q": "long list scrolling is slow",
+   "want": [
+    [
+     "cuedeck",
+     "cuedeck/cue-list-scroll-lag"
+    ]
+   ]
+  },
+  {
+   "from": "flockbook",
+   "q": "büyük İ dosya adı karşılaştırma",
+   "want": [
+    [
+     "cuedeck",
+     "cuedeck/turkish-locale-filename"
+    ]
+   ]
+  },
+  {
+   "from": "flockbook",
+   "q": "timer not cancelled fires twice",
+   "want": [
+    [
+     "cuedeck",
+     "cuedeck/follow-cue-double-fire"
+    ]
+   ]
+  },
+  {
+   "from": "flockbook",
+   "q": "undo özelliği nasıl yapılır",
+   "want": [
+    [
+     "cuedeck",
+     "cuedeck/undo-command-log"
+    ]
+   ]
+  },
+  {
+   "from": "flockbook",
+   "q": "double click submits twice",
+   "want": [
+    [
+     "cuedeck",
+     "cuedeck/go-button-debounce"
+    ]
+   ]
+  },
+  {
+   "from": "flockbook",
+   "q": "saat değişince süre hesabı bozuluyor",
+   "want": [
+    [
+     "cuedeck",
+     "cuedeck/fade-jump-on-pause"
+    ]
+   ]
+  },
+  {
+   "from": "flockbook",
+   "q": "port already in use silently",
+   "want": [
+    [
+     "cuedeck",
+     "cuedeck/osc-port-conflict"
+    ]
+   ]
+  },
+  {
+   "from": "marina",
+   "q": "boat search fires a request for every key the clerk presses",
+   "want": [
+    [
+     "subtitler",
+     "subtitler/spellcheck-typing-lag"
+    ]
+   ]
+  },
+  {
+   "from": "marina",
+   "q": "eski programdan gelen müşteri listesinde ş ve ğ bozuk çıkıyor",
+   "want": [
+    [
+     "subtitler",
+     "subtitler/encoding-detection-order"
+    ]
+   ]
+  },
+  {
+   "from": "marina",
+   "q": "tablette 4.2 yazılan genişlik Türkçe cihazda 4 olarak kaydediliyor",
+   "want": [
+    [
+     "subtitler",
+     "subtitler/system-locale-decimal-comma"
+    ]
+   ]
+  },
+  {
+   "from": "marina",
+   "q": "browser crash wipes a half filled contract form",
+   "want": [
+    [
+     "subtitler",
+     "subtitler/autosave-recovery-file"
+    ]
+   ]
+  },
+  {
+   "from": "marina",
+   "q": "8000 satırlık müşteri tablosu kaydırırken sayfayı donduruyor",
+   "want": [
+    [
+     "subtitler",
+     "subtitler/cue-list-visible-rows-only"
+    ]
+   ]
+  },
+  {
+   "from": "marina",
+   "q": "disk dolunca muhasebe aktarımı yarım dosya bırakıyor",
+   "want": [
+    [
+     "subtitler",
+     "subtitler/export-temp-file-rename"
+    ]
+   ]
+  },
+  {
+   "from": "marina",
+   "q": "crash inside the card reader driver kills the whole backend",
+   "want": [
+    [
+     "subtitler",
+     "subtitler/decoder-child-process"
+    ]
+   ]
+  },
+  {
+   "from": "marina",
+   "q": "app takes a minute to start when the meter gateway is offline",
+   "want": [
+    [
+     "subtitler",
+     "subtitler/startup-waits-for-network-drive"
+    ]
+   ]
+  },
+  {
+   "from": "subtitler",
+   "q": "cues that touch at the same timestamp are reported as overlapping",
+   "want": [
+    [
+     "marina",
+     "marina/stay-range-half-open"
+    ]
+   ]
+  },
+  {
+   "from": "subtitler",
+   "q": "iki çevirmen aynı projeyi kaydedince sonraki öncekini siliyor",
+   "want": [
+    [
+     "marina",
+     "marina/contract-optimistic-locking"
+    ]
+   ]
+  },
+  {
+   "from": "subtitler",
+   "q": "zaman aşımından sonra tekrar giden lisans isteği iki aktivasyon sayılıyor",
+   "want": [
+    [
+     "marina",
+     "marina/tablet-operation-uuid"
+    ],
+    [
+     "marina",
+     "marina/payment-webhook-processed-twice"
+    ]
+   ]
+  },
+  {
+   "from": "subtitler",
+   "q": "bul ve değiştir büyük İ ile küçük i harfini eşleştirmiyor",
+   "want": [
+    [
+     "marina",
+     "marina/turkish-lowercase-boat-search"
+    ]
+   ]
+  },
+  {
+   "from": "subtitler",
+   "q": "license expiry tests pass or fail depending on the day",
+   "want": [
+    [
+     "marina",
+     "marina/invoice-test-end-of-month"
+    ]
+   ]
+  },
+  {
+   "from": "subtitler",
+   "q": "güncelleme sunucusu düşünce bütün istemciler aynı anda yeniden deniyor",
+   "want": [
+    [
+     "marina",
+     "marina/port-authority-retry-backoff"
+    ]
+   ]
+  },
+  {
+   "from": "subtitler",
+   "q": "model download starts from zero when the connection breaks",
+   "want": [
+    [
+     "marina",
+     "marina/damage-photo-chunked-upload"
+    ]
+   ]
+  },
+  {
+   "from": "subtitler",
+   "q": "swapping two cues is refused because they overlap halfway through",
+   "want": [
+    [
+     "marina",
+     "marina/berth-swap-deferred-constraint"
+    ]
+   ]
+  }
+ ]
+}

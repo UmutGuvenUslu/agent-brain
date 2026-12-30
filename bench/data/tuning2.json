@@ -1,0 +1,2860 @@
+{
+ "projects": {
+  "pulse": {
+   "notes": [
+    {
+     "k": "p1",
+     "type": "d",
+     "text": "Auth: short-lived JWT access (15 min) plus rotating refresh token in httpOnly cookie, not localStorage (XSS)",
+     "detail": "Refresh tokens are stored hashed in Postgres so a single session can be revoked."
+    },
+    {
+     "k": "p2",
+     "type": "d",
+     "text": "Public API authenticates with per-workspace API keys prefixed pk_live_, only SHA-256 hash persisted",
+     "detail": "The full key is shown once at creation and cannot be recovered."
+    },
+    {
+     "k": "p3",
+     "type": "b",
+     "text": "Parallel tabs refreshing at once invalidated session; added 10s reuse grace window in auth/refresh.ts",
+     "detail": "Before the fix users were logged out randomly after laptop wake."
+    },
+    {
+     "k": "p4",
+     "type": "f",
+     "text": "Session middleware lives in apps/api/src/middleware/session.ts; API key check is separate in apikey.ts",
+     "detail": ""
+    },
+    {
+     "k": "p5",
+     "type": "p",
+     "text": "Never log Authorization headers or API keys; pino redact list in logger.ts must cover new header names",
+     "detail": "A leaked header in log storage would force rotating every customer key."
+    },
+    {
+     "k": "p6",
+     "type": "d",
+     "text": "SSO via SAML deferred to enterprise plan; only Google OIDC for now to limit support load",
+     "detail": ""
+    },
+    {
+     "k": "p7",
+     "type": "b",
+     "text": "OIDC login loop on Safari: cookie SameSite=Strict dropped after redirect, changed to Lax",
+     "detail": "Only reproducible on a real Safari, not in the Chromium test run."
+    },
+    {
+     "k": "p8",
+     "type": "t",
+     "text": "Add API key scopes (read:metrics, write:events) before opening public API to partners",
+     "detail": ""
+    },
+    {
+     "k": "p9",
+     "type": "d",
+     "text": "Rate limit public API with Redis token bucket, 600 req/min per key, not per IP",
+     "detail": "Customers behind corporate NAT were sharing one IP and throttling each other."
+    },
+    {
+     "k": "p10",
+     "type": "b",
+     "text": "429 responses missing Retry-After header made SDK hammer endpoint; header added in ratelimit.ts",
+     "detail": ""
+    },
+    {
+     "k": "p11",
+     "type": "f",
+     "text": "Burst capacity is 100 tokens, configurable per plan in plans.yaml under limits.burst",
+     "detail": ""
+    },
+    {
+     "k": "p12",
+     "type": "d",
+     "text": "Events stored in ClickHouse, Postgres only for accounts and config; aggregations over 200M rows too slow otherwise",
+     "detail": "Postgres aggregation was taking over 40 seconds for the largest workspace."
+    },
+    {
+     "k": "p13",
+     "type": "f",
+     "text": "events table ORDER BY (workspace_id, event_name, ts), partitioned monthly; queries without workspace_id scan everything",
+     "detail": "Check the query plan with EXPLAIN indexes = 1 when adding a new metric."
+    },
+    {
+     "k": "p14",
+     "type": "b",
+     "text": "Duplicate events after ingest retries; switched to ReplacingMergeTree keyed on client event_id",
+     "detail": "FINAL is only used in the billing query because it is expensive elsewhere."
+    },
+    {
+     "k": "p15",
+     "type": "d",
+     "text": "Ingest endpoint buffers into Redis Streams, worker batches 5000 rows or 2s before ClickHouse insert",
+     "detail": "The endpoint returns 202 before data is queryable."
+    },
+    {
+     "k": "p16",
+     "type": "b",
+     "text": "\"Too many parts\" error from ClickHouse when worker inserted row by row during backfill; enforce minimum batch",
+     "detail": ""
+    },
+    {
+     "k": "p17",
+     "type": "f",
+     "text": "Ingest worker is apps/worker/src/ingest.ts, consumer group name ingest-v2, dead letters go to events:dlq",
+     "detail": ""
+    },
+    {
+     "k": "p18",
+     "type": "t",
+     "text": "DLQ has no replay tool yet; write script to re-push events:dlq entries",
+     "detail": ""
+    },
+    {
+     "k": "p19",
+     "type": "d",
+     "text": "Dashboard charts use ECharts, dropped Recharts after jank above 10k points",
+     "detail": ""
+    },
+    {
+     "k": "p20",
+     "type": "b",
+     "text": "Chart tooltip showed previous day for US users: date bucketed in UTC but labelled local; pass workspace tz to toStartOfDay",
+     "detail": ""
+    },
+    {
+     "k": "p21",
+     "type": "d",
+     "text": "All timestamps stored UTC; bucketing uses workspace timezone setting, never browser timezone",
+     "detail": "Two team members in different cities must see identical numbers."
+    },
+    {
+     "k": "p22",
+     "type": "b",
+     "text": "DST weekend produced 23h day and gap in hourly chart; fill buckets with generate_series on local time",
+     "detail": ""
+    },
+    {
+     "k": "p23",
+     "type": "f",
+     "text": "Date range picker presets defined in web/src/lib/ranges.ts, \"last 7 days\" excludes today",
+     "detail": ""
+    },
+    {
+     "k": "p24",
+     "type": "d",
+     "text": "Metric query results cached in Redis 60s, key includes workspace_id, filters hash and timezone",
+     "detail": "Redis keys expire on their own; there is no manual purge command."
+    },
+    {
+     "k": "p25",
+     "type": "b",
+     "text": "Cache key omitted filters hash so two segments showed identical numbers; fixed in cache/key.ts",
+     "detail": ""
+    },
+    {
+     "k": "p26",
+     "type": "t",
+     "text": "Invalidate metric cache when user edits a saved segment definition",
+     "detail": ""
+    },
+    {
+     "k": "p27",
+     "type": "f",
+     "text": "Saved segments are JSON filter trees compiled to SQL in packages/query/compile.ts",
+     "detail": "The same compiler is used by alerts, so changes affect both."
+    },
+    {
+     "k": "p28",
+     "type": "p",
+     "text": "Always use parameterized queries in compile.ts, never string-concatenate filter values",
+     "detail": ""
+    },
+    {
+     "k": "p29",
+     "type": "b",
+     "text": "SQL injection possible through custom property name; whitelist identifiers against schema registry",
+     "detail": ""
+    },
+    {
+     "k": "p30",
+     "type": "d",
+     "text": "Cursor pagination for /v1/events, offset pagination removed because page 500 timed out",
+     "detail": ""
+    },
+    {
+     "k": "p31",
+     "type": "f",
+     "text": "Cursor skipped rows with identical timestamps; cursor now encodes (ts, event_id)",
+     "detail": ""
+    },
+    {
+     "k": "p32",
+     "type": "f",
+     "text": "OpenAPI spec generated from zod schemas, run pnpm openapi before publishing SDK",
+     "detail": ""
+    },
+    {
+     "k": "p33",
+     "type": "d",
+     "text": "API versioned by URL prefix /v1; breaking changes need new prefix, additive fields allowed",
+     "detail": ""
+    },
+    {
+     "k": "p34",
+     "type": "p",
+     "text": "Error responses follow {error:{code,message}} shape, never leak stack traces to clients",
+     "detail": ""
+    },
+    {
+     "k": "p35",
+     "type": "d",
+     "text": "CSV export runs as background job and emails signed S3 link valid 24h, not synchronous download",
+     "detail": "The worker is apps/worker/src/export.ts."
+    },
+    {
+     "k": "p36",
+     "type": "f",
+     "text": "Excel showed garbled Turkish and German characters in CSV export; prepend UTF-8 BOM",
+     "detail": ""
+    },
+    {
+     "k": "p37",
+     "type": "b",
+     "text": "Export worker OOM on 3M rows; stream from ClickHouse into S3 multipart upload instead of buffering",
+     "detail": ""
+    },
+    {
+     "k": "p38",
+     "type": "d",
+     "text": "Billing through Stripe metered usage, event counts reported hourly by cron billing-report",
+     "detail": "The hourly count comes from ClickHouse with FINAL to avoid billing duplicates."
+    },
+    {
+     "k": "p39",
+     "type": "b",
+     "text": "billing-report ran twice after deploy and double counted usage; added Stripe idempotency key per workspace-hour",
+     "detail": ""
+    },
+    {
+     "k": "p40",
+     "type": "f",
+     "text": "Stripe webhooks handled in api/src/routes/stripe.ts, signature verified against raw body",
+     "detail": ""
+    },
+    {
+     "k": "p41",
+     "type": "b",
+     "text": "Webhook signature verification failed because express.json parsed body first; use express.raw on that route",
+     "detail": ""
+    },
+    {
+     "k": "p42",
+     "type": "d",
+     "text": "Over-quota workspaces keep ingesting but dashboard shows upgrade banner; dropping data angers customers",
+     "detail": "Sales asked for a hard cap later, but only for free plans."
+    },
+    {
+     "k": "p43",
+     "type": "t",
+     "text": "Send quota warning email at 80% and 100% of monthly events",
+     "detail": ""
+    },
+    {
+     "k": "p44",
+     "type": "d",
+     "text": "Outbound alert webhooks retried with exponential backoff, 5 attempts, then disabled and owner notified",
+     "detail": ""
+    },
+    {
+     "k": "p45",
+     "type": "f",
+     "text": "Alert rules evaluated every minute by apps/worker/src/alerts.ts against cached aggregates",
+     "detail": ""
+    },
+    {
+     "k": "p46",
+     "type": "d",
+     "text": "Alerts fired repeatedly while metric hovered at threshold; added 15 min cooldown and hysteresis",
+     "detail": ""
+    },
+    {
+     "k": "p47",
+     "type": "d",
+     "text": "Migrations run with node-pg-migrate in CI step before rollout, never on app boot",
+     "detail": "A failed migration stops the rollout and keeps the old version serving."
+    },
+    {
+     "k": "p48",
+     "type": "b",
+     "text": "Adding index on accounts locked signups for 4 minutes; use CREATE INDEX CONCURRENTLY",
+     "detail": ""
+    },
+    {
+     "k": "p49",
+     "type": "d",
+     "text": "\"remaining connection slots are reserved\" under load; added PgBouncer transaction mode, pool max 10 per pod",
+     "detail": ""
+    },
+    {
+     "k": "p50",
+     "type": "f",
+     "text": "Deploy is GitHub Actions to Fly.io; staging on merge to main, prod on git tag v*",
+     "detail": "Rollback is done by redeploying the previous tag."
+    },
+    {
+     "k": "p51",
+     "type": "p",
+     "text": "User prefers small PRs, conventional commit messages, and pnpm only, no npm lockfiles",
+     "detail": ""
+    },
+    {
+     "k": "p52",
+     "type": "p",
+     "text": "Do not add new runtime dependency without asking; prefer standard library or existing packages",
+     "detail": ""
+    },
+    {
+     "k": "p53",
+     "type": "f",
+     "text": "Feature flags read from flags table, cached in memory 30s, helper isEnabled(workspaceId, flag)",
+     "detail": ""
+    },
+    {
+     "k": "p54",
+     "type": "d",
+     "text": "Frontend data fetching uses TanStack Query with staleTime 30s; removed custom Redux slices",
+     "detail": ""
+    },
+    {
+     "k": "p55",
+     "type": "b",
+     "text": "Stale numbers after switching workspace: query keys lacked workspaceId",
+     "detail": ""
+    },
+    {
+     "k": "p56",
+     "type": "f",
+     "text": "E2E tests are Playwright in e2e/, seeded by scripts/seed.ts with demo workspace of 50k events",
+     "detail": "Run locally with pnpm e2e after starting docker compose."
+    },
+    {
+     "k": "p57",
+     "type": "t",
+     "text": "Flaky Playwright test on chart hover; replace fixed waitForTimeout with expect poll",
+     "detail": ""
+    },
+    {
+     "k": "p58",
+     "type": "p",
+     "text": "Unit tests with Vitest next to source files as *.test.ts, no __tests__ folders",
+     "detail": ""
+    },
+    {
+     "k": "p59",
+     "type": "d",
+     "text": "Embeddable dashboards use signed iframe URL with 1h expiry, CSP frame-ancestors set per workspace",
+     "detail": "The signature covers workspace_id and dashboard_id."
+    },
+    {
+     "k": "p60",
+     "type": "t",
+     "text": "GDPR delete endpoint must purge ClickHouse rows via mutation, currently only removes Postgres records",
+     "detail": ""
+    }
+   ],
+   "related": [
+    [
+     "p1",
+     "p3"
+    ],
+    [
+     "p1",
+     "p4"
+    ],
+    [
+     "p1",
+     "p7"
+    ],
+    [
+     "p2",
+     "p8"
+    ],
+    [
+     "p2",
+     "p4"
+    ],
+    [
+     "p2",
+     "p5"
+    ],
+    [
+     "p9",
+     "p10"
+    ],
+    [
+     "p9",
+     "p11"
+    ],
+    [
+     "p12",
+     "p13"
+    ],
+    [
+     "p12",
+     "p14"
+    ],
+    [
+     "p15",
+     "p16"
+    ],
+    [
+     "p15",
+     "p17"
+    ],
+    [
+     "p17",
+     "p18"
+    ],
+    [
+     "p20",
+     "p21"
+    ],
+    [
+     "p21",
+     "p22"
+    ],
+    [
+     "p24",
+     "p25"
+    ],
+    [
+     "p24",
+     "p26"
+    ],
+    [
+     "p27",
+     "p28"
+    ],
+    [
+     "p30",
+     "p31"
+    ],
+    [
+     "p35",
+     "p37"
+    ]
+   ]
+  },
+  "okul": {
+   "notes": [
+    {
+     "k": "u1",
+     "type": "d",
+     "text": "Giriş: veli ve öğretmen için session cookie + Redis, JWT kullanmadık çünkü anında oturum iptali gerekiyor",
+     "detail": "Öğretmen ayrılınca hesabı kapatıldığı anda tüm oturumları düşmeli."
+    },
+    {
+     "k": "u2",
+     "type": "d",
+     "text": "Veliler TC kimlik yerine telefon numarası + SMS OTP ile giriş yapar, şifre unutma destek yükünü azaltır",
+     "detail": "Telefon numarası kayıt sırasında okul tarafından doğrulanmış oluyor."
+    },
+    {
+     "k": "u3",
+     "type": "b",
+     "text": "OTP SMS'i aynı numaraya art arda gidiyordu; 60 sn cooldown ve günlük 5 limit eklendi",
+     "detail": ""
+    },
+    {
+     "k": "u4",
+     "type": "b",
+     "text": "Şifre sıfırlama linki iki kez tıklanınca 500 veriyordu; token tek kullanımlık, ikinci tıkta anlamlı mesaj",
+     "detail": ""
+    },
+    {
+     "k": "u5",
+     "type": "f",
+     "text": "Rol kontrolü app/Policies altında; Policy'siz controller eklenirse CI'daki arch testi fail eder",
+     "detail": "Yeni modül eklerken önce Policy dosyasını oluştur."
+    },
+    {
+     "k": "u6",
+     "type": "p",
+     "text": "Öğrenci TC no ve sağlık bilgisi loglara asla yazılmayacak, maskeleme LogSanitizer sınıfında",
+     "detail": "KVKK gereği; yeni alan eklenince maskeleme listesi de güncellenmeli."
+    },
+    {
+     "k": "u7",
+     "type": "b",
+     "text": "Veli başka çocuğun karnesini URL'deki id ile görebiliyordu (IDOR); StudentPolicy@view veli-öğrenci ilişkisini kontrol ediyor",
+     "detail": "Aynı kontrol devamsızlık ve ödeme ekranlarında da kullanılmalı."
+    },
+    {
+     "k": "u8",
+     "type": "t",
+     "text": "Öğretmen ve müdür hesapları için SMS dışında iki adımlı doğrulama eklenecek",
+     "detail": ""
+    },
+    {
+     "k": "u9",
+     "type": "d",
+     "text": "Backend Laravel 11 + MySQL 8, frontend Inertia + Vue 3; ayrı SPA API'si yazmaya gerek görmedik",
+     "detail": "Ekip küçük olduğu için tek repo ve tek deploy tercih edildi."
+    },
+    {
+     "k": "u10",
+     "type": "f",
+     "text": "Not hesaplama mantığı app/Services/GradeCalculator.php içinde; ağırlıklar sinav_turu tablosundan okunur",
+     "detail": "Başka yerde ortalama hesaplanmaz, rapor ekranları da bu servisi çağırır."
+    },
+    {
+     "k": "u11",
+     "type": "d",
+     "text": "Dönem ortalaması MEB yuvarlamasıyla: virgülden sonra 4 hane tutulur, sadece karnede 2 haneye yuvarlanır",
+     "detail": "Ara adımlarda yuvarlama yapılırsa geçme sınırındaki öğrencilerde sonuç değişiyor."
+    },
+    {
+     "k": "u12",
+     "type": "d",
+     "text": "Float toplama yüzünden 49.999 geçmez sayılıyordu; not kolonları DECIMAL(6,4), bcmath ile hesap",
+     "detail": ""
+    },
+    {
+     "k": "u13",
+     "type": "b",
+     "text": "Girilmeyen sınav 0 sayılıp ortalamayı düşürüyordu; null notlar ağırlıktan da çıkarılıyor",
+     "detail": ""
+    },
+    {
+     "k": "u14",
+     "type": "d",
+     "text": "Kesinleşen dönem notları kilitlenir, değişiklik sadece müdür onayıyla ve audit_log kaydıyla",
+     "detail": "audit_log eski değeri, yeni değeri ve onaylayanı tutar."
+    },
+    {
+     "k": "u15",
+     "type": "t",
+     "text": "Proje ödevi ağırlığı ders bazında ayarlanabilsin, şu an okul genelinde sabit",
+     "detail": ""
+    },
+    {
+     "k": "u16",
+     "type": "f",
+     "text": "Karne PDF'i dompdf ile üretilir, şablon resources/views/karne.blade.php, font DejaVu Sans",
+     "detail": ""
+    },
+    {
+     "k": "u17",
+     "type": "b",
+     "text": "Karne PDF'inde ğ ş İ kare çıkıyordu; DejaVu Sans gömüldü ve charset utf-8 verildi",
+     "detail": ""
+    },
+    {
+     "k": "u18",
+     "type": "d",
+     "text": "Toplu karne üretimi queue job (Horizon) ile, 800 öğrencide senkron istek timeout oluyordu",
+     "detail": "Bitince müdür yardımcısına zip indirme bağlantısı gösterilir."
+    },
+    {
+     "k": "u19",
+     "type": "b",
+     "text": "Karne job'ı memory limit'e takılıyordu; öğrenciler chunkById(50) ile işleniyor",
+     "detail": ""
+    },
+    {
+     "k": "u20",
+     "type": "f",
+     "text": "Devamsızlık kayıtları yoklama tablosunda tutulur: ogrenci_id, ders_saati, durum (geldi/gec/izinli/ozursuz)",
+     "detail": "Günlük toplam ayrıca saklanmaz, sorguyla hesaplanır."
+    },
+    {
+     "k": "u21",
+     "type": "d",
+     "text": "Yarım gün devamsızlık 0.5 sayılır; kural DevamsizlikService::toplamGun içinde tek yerde",
+     "detail": ""
+    },
+    {
+     "k": "u22",
+     "type": "b",
+     "text": "Geç gelen öğrenciye hem yok hem geç kaydı açılıyordu; (ogrenci_id, tarih, ders_saati) unique index eklendi",
+     "detail": ""
+    },
+    {
+     "k": "u23",
+     "type": "b",
+     "text": "Gece 00:00-03:00 arası girilen yoklama bir önceki güne yazılıyordu; app timezone UTC idi, Europe/Istanbul tarih kullanılıyor",
+     "detail": ""
+    },
+    {
+     "k": "u24",
+     "type": "d",
+     "text": "Özürsüz devamsızlık 5 ve 10 günü geçince veliye otomatik bildirim, scheduler her akşam 18:00",
+     "detail": "Aynı eşik için ikinci bildirim gönderilmez."
+    },
+    {
+     "k": "u25",
+     "type": "b",
+     "text": "Scheduler iki sunucuda birden çalışıp veliye çift SMS atıyordu; onOneServer() ve gönderim log'unda unique anahtar",
+     "detail": ""
+    },
+    {
+     "k": "u26",
+     "type": "d",
+     "text": "SMS sağlayıcısı SmsGateway interface arkasında, sağlayıcı değişince sadece adapter yazılır",
+     "detail": "Testlerde FakeSmsGateway kullanılır, gerçek SMS gitmez."
+    },
+    {
+     "k": "u27",
+     "type": "b",
+     "text": "SMS API toplu gönderimde 429 veriyordu; queue'ya RateLimited middleware, saniyede 20 mesaj",
+     "detail": ""
+    },
+    {
+     "k": "u28",
+     "type": "f",
+     "text": "Push bildirimleri FCM ile, cihaz token'ları veli_cihaz tablosunda",
+     "detail": ""
+    },
+    {
+     "k": "u29",
+     "type": "f",
+     "text": "Uygulamayı silen velilerin FCM token'ı birikiyordu; UNREGISTERED cevabında token siliniyor",
+     "detail": ""
+    },
+    {
+     "k": "u30",
+     "type": "p",
+     "text": "Veliye giden tüm mesajlar resmi ve Türkçe olacak, emoji kullanılmayacak",
+     "detail": ""
+    },
+    {
+     "k": "u31",
+     "type": "d",
+     "text": "Öğrenci silme yerine soft delete; geçmiş yıl notları ve devamsızlık raporu bozulmasın",
+     "detail": "Kalıcı silme yalnızca veli talebiyle elle yapılır."
+    },
+    {
+     "k": "u32",
+     "type": "b",
+     "text": "Soft delete edilen öğrenci sınıf listesinde sayılmaya devam ediyordu; raw query'de deleted_at filtresi unutulmuş",
+     "detail": ""
+    },
+    {
+     "k": "u33",
+     "type": "f",
+     "text": "Her eğitim yılı egitim_yili_id ile ayrılır; aktif yıl ayarı settings tablosunda",
+     "detail": "Sorgularda yıl filtresi unutulursa eski mezunlar listeye karışır."
+    },
+    {
+     "k": "u34",
+     "type": "b",
+     "text": "Sınıf atlatma komutu yarıda kalınca öğrencilerin yarısı eski yılda kaldı; tüm işlem tek transaction içinde",
+     "detail": ""
+    },
+    {
+     "k": "u35",
+     "type": "d",
+     "text": "e-Okul entegrasyonu yok, veriler Excel ile içe aktarılır; resmi API bulunmuyor",
+     "detail": "Okul idaresi dosyayı dönem başında bir kez veriyor."
+    },
+    {
+     "k": "u36",
+     "type": "f",
+     "text": "Excel import maatwebsite/excel ile app/Imports/OgrenciImport.php, hatalı satırlar ayrı sayfada döner",
+     "detail": ""
+    },
+    {
+     "k": "u37",
+     "type": "b",
+     "text": "Import'ta okul numarası 0042 -> 42 oluyordu; kolon string olarak okunuyor",
+     "detail": ""
+    },
+    {
+     "k": "u38",
+     "type": "d",
+     "text": "Türkçe isim sıralamasında İ ve Ç yanlış yerdeydi; kolon collation utf8mb4_tr_0900_ai_ci yapıldı",
+     "detail": ""
+    },
+    {
+     "k": "u39",
+     "type": "f",
+     "text": "Öğrenci aramada \"ışık\" yazınca \"IŞIK\" bulunmuyordu; mb_strtolower yerine Türkçe I/İ dönüşümü yapan helper",
+     "detail": ""
+    },
+    {
+     "k": "u40",
+     "type": "b",
+     "text": "Sınıf listesi sayfası 400 sorgu atıyordu (N+1); with(['veli','notlar']) eager load",
+     "detail": ""
+    },
+    {
+     "k": "u41",
+     "type": "p",
+     "text": "Eager loading unutulmasın diye local ortamda Model::preventLazyLoading açık kalacak",
+     "detail": ""
+    },
+    {
+     "k": "u42",
+     "type": "d",
+     "text": "Ders programı çakışma kontrolü DB'de değil servis katmanında: öğretmen, derslik ve sınıf birlikte bakılır",
+     "detail": ""
+    },
+    {
+     "k": "u43",
+     "type": "d",
+     "text": "İki müdür yardımcısı aynı anda program düzenleyince biri diğerinin değişikliğini eziyordu; updated_at ile optimistic lock",
+     "detail": ""
+    },
+    {
+     "k": "u44",
+     "type": "t",
+     "text": "Ders programı için sürükle bırak arayüzü, şimdilik form ile giriliyor",
+     "detail": ""
+    },
+    {
+     "k": "u45",
+     "type": "d",
+     "text": "Öğrenci fotoğrafları public klasörde değil, S3 uyumlu depoda, erişim 10 dakikalık signed URL ile",
+     "detail": ""
+    },
+    {
+     "k": "u46",
+     "type": "b",
+     "text": "Büyük fotoğraf yüklemede nginx 413 veriyordu; client_max_body_size 10M ve istemcide resize",
+     "detail": ""
+    },
+    {
+     "k": "u47",
+     "type": "t",
+     "text": "Yüklenen öğrenci fotoğraflarındaki EXIF konum bilgisi kaydetmeden önce temizlenecek",
+     "detail": ""
+    },
+    {
+     "k": "u48",
+     "type": "f",
+     "text": "Aidat ve servis ücretleri odeme tablosunda, taksit planı odeme_plani",
+     "detail": ""
+    },
+    {
+     "k": "u49",
+     "type": "d",
+     "text": "Online ödeme 3D Secure zorunlu, kart bilgisi sistemde hiç tutulmaz",
+     "detail": "Sistemde yalnızca sağlayıcının işlem numarası saklanır."
+    },
+    {
+     "k": "u50",
+     "type": "d",
+     "text": "Ödeme callback'i iki kez gelince taksit iki kez kapanıyordu; islem_no unique ve idempotent handler",
+     "detail": ""
+    },
+    {
+     "k": "u51",
+     "type": "t",
+     "text": "Vadesi geçmiş aidat taksiti için veliye otomatik hatırlatma bildirimi yazılacak",
+     "detail": ""
+    },
+    {
+     "k": "u52",
+     "type": "p",
+     "text": "Migration'larda mevcut kolon silinmez, önce deprecated bırakılıp bir sonraki sürümde kaldırılır",
+     "detail": ""
+    },
+    {
+     "k": "u53",
+     "type": "p",
+     "text": "Kod yorumları ve commit mesajları Türkçe, değişken ve tablo adlarında Türkçe karakter yok",
+     "detail": ""
+    },
+    {
+     "k": "u54",
+     "type": "f",
+     "text": "Deploy Envoyer benzeri script deploy.sh ile; migrate --force öncesi otomatik mysqldump alınır",
+     "detail": "Dump dosyaları 14 gün tutulur."
+    },
+    {
+     "k": "u55",
+     "type": "f",
+     "text": "Testler Pest ile, fabrikalar database/factories; test DB olarak SQLite değil MySQL container",
+     "detail": "CI'da container ayağa kalkana kadar healthcheck beklenir."
+    },
+    {
+     "k": "u56",
+     "type": "d",
+     "text": "SQLite test DB'sinden vazgeçildi çünkü collation ve JSON davranışı MySQL'den farklı çıkıyordu",
+     "detail": ""
+    },
+    {
+     "k": "u57",
+     "type": "t",
+     "text": "Yedek geri yükleme senaryosu hiç denenmedi, aylık restore testi kurulacak",
+     "detail": ""
+    },
+    {
+     "k": "u58",
+     "type": "d",
+     "text": "Duyurular sınıf veya okul bazlı hedeflenir, veli okundu bilgisi duyuru_okundu tablosunda",
+     "detail": ""
+    },
+    {
+     "k": "u59",
+     "type": "f",
+     "text": "Rapor ekranındaki devamsızlık özeti 15 dk cache'lenir, yoklama kaydında cache tag temizlenir",
+     "detail": ""
+    },
+    {
+     "k": "u60",
+     "type": "f",
+     "text": "Kuyruk işleri Horizon panelinden izlenir, başarısız job'lar failed_jobs tablosunda birikir ve elle retry edilir",
+     "detail": ""
+    }
+   ],
+   "related": [
+    [
+     "u1",
+     "u2"
+    ],
+    [
+     "u2",
+     "u3"
+    ],
+    [
+     "u3",
+     "u27"
+    ],
+    [
+     "u5",
+     "u7"
+    ],
+    [
+     "u7",
+     "u32"
+    ],
+    [
+     "u10",
+     "u11"
+    ],
+    [
+     "u10",
+     "u12"
+    ],
+    [
+     "u10",
+     "u13"
+    ],
+    [
+     "u14",
+     "u11"
+    ],
+    [
+     "u16",
+     "u17"
+    ],
+    [
+     "u16",
+     "u18"
+    ],
+    [
+     "u18",
+     "u19"
+    ],
+    [
+     "u20",
+     "u21"
+    ],
+    [
+     "u20",
+     "u22"
+    ],
+    [
+     "u21",
+     "u24"
+    ],
+    [
+     "u24",
+     "u25"
+    ],
+    [
+     "u26",
+     "u27"
+    ],
+    [
+     "u28",
+     "u29"
+    ],
+    [
+     "u33",
+     "u34"
+    ],
+    [
+     "u36",
+     "u37"
+    ]
+   ]
+  },
+  "sera": {
+   "notes": [
+    {
+     "k": "g1",
+     "type": "d",
+     "text": "Toprak nemi için rezistif prob yerine kapasitif sensör seçildi, rezistifler iki haftada korozyona uğradı",
+     "detail": ""
+    },
+    {
+     "k": "g2",
+     "type": "f",
+     "text": "Soil moisture probes read via ADS1115 ADC on I2C address 0x48, channels A0-A3 map to beds 1-4",
+     "detail": "Gain is set to 1, so the full-scale range is 4.096 V."
+    },
+    {
+     "k": "g3",
+     "type": "b",
+     "text": "Toprak nemi okumaları pompa çalışırken zıplıyordu; sensör beslemesi ayrıldı, 10 örnek medyan filtresi",
+     "detail": "Pompa motoru aynı besleme hattında gürültü yapıyordu."
+    },
+    {
+     "k": "g4",
+     "type": "p",
+     "text": "Nem kalibrasyonu her sensör için ayrı: kuru ve ıslak ham değerler calibration.yaml'da, koda gömülmeyecek",
+     "detail": ""
+    },
+    {
+     "k": "g5",
+     "type": "b",
+     "text": "ADS1115 returned 32767 after cable damage and irrigation stopped; treat saturated reading as sensor fault",
+     "detail": "A fault raises an alert and falls back to the timed watering schedule."
+    },
+    {
+     "k": "g6",
+     "type": "t",
+     "text": "Toprak nemi sensörleri için mobil uygulamaya aylık kalibrasyon hatırlatması eklenecek",
+     "detail": ""
+    },
+    {
+     "k": "g7",
+     "type": "d",
+     "text": "Hava sıcaklığı ve nem için DHT22 yerine SHT31; DHT22 yüksek nemde takılı kalıyordu",
+     "detail": "SHT31 I2C üzerinden 0x44 adresinde okunuyor."
+    },
+    {
+     "k": "g8",
+     "type": "b",
+     "text": "SHT31 reported 100% RH for hours due to condensation; enable built-in heater for 30s when above 98%",
+     "detail": ""
+    },
+    {
+     "k": "g9",
+     "type": "f",
+     "text": "DS18B20 water temperature probe on GPIO4 one-wire, needs 4.7k pull-up resistor",
+     "detail": ""
+    },
+    {
+     "k": "g10",
+     "type": "b",
+     "text": "DS18B20 ara sıra 85.0 derece döndürüyor, bu power-on default değeri; o okuma atılıyor",
+     "detail": ""
+    },
+    {
+     "k": "g11",
+     "type": "b",
+     "text": "I2C bus hung until reboot with long cable run to light sensor; lowered bus to 10kHz and added bus recovery",
+     "detail": "The cable to the BH1750 is about three meters long."
+    },
+    {
+     "k": "g12",
+     "type": "f",
+     "text": "BH1750 ışık sensörü 0x23 adresinde, grow lamba kararı 5 dakikalık ortalama lux ile verilir",
+     "detail": ""
+    },
+    {
+     "k": "g13",
+     "type": "d",
+     "text": "Controller is Raspberry Pi 4 running Python 3.11 services under systemd, no Docker to save SD writes",
+     "detail": "Updates are plain git checkouts, which keeps rollback simple."
+    },
+    {
+     "k": "g14",
+     "type": "b",
+     "text": "SD kart 3 ayda bozuldu; loglar tmpfs'e alındı, sqlite WAL ve noatime ile yazma azaltıldı",
+     "detail": "Yeni kart olarak endurance sınıfı microSD takıldı."
+    },
+    {
+     "k": "g15",
+     "type": "d",
+     "text": "Sensor history kept in local SQLite on the Pi, downsampled to 1 min after 7 days",
+     "detail": "Raw 10 second samples are dropped after the downsampling job runs."
+    },
+    {
+     "k": "g16",
+     "type": "b",
+     "text": "\"database is locked\" when API and collector wrote together; enabled WAL mode and busy_timeout 5000",
+     "detail": ""
+    },
+    {
+     "k": "g17",
+     "type": "f",
+     "text": "Collector service is collector/main.py, polls every 10s and publishes to MQTT",
+     "detail": ""
+    },
+    {
+     "k": "g18",
+     "type": "d",
+     "text": "MQTT broker Mosquitto Pi üzerinde; internet kesilse de sulama yerelde çalışmalı, buluta bağımlı değil",
+     "detail": "Bulut sadece uzaktan izleme ve bildirim için köprü olarak kullanılıyor."
+    },
+    {
+     "k": "g19",
+     "type": "f",
+     "text": "MQTT topic scheme is sera/{greenhouse_id}/{zone}/{sensor}; commands on sera/{greenhouse_id}/cmd/{actuator}",
+     "detail": "Zones are bed1 through bed4 and air."
+    },
+    {
+     "k": "g20",
+     "type": "d",
+     "text": "Actuator commands use QoS 1, telemetry QoS 0; duplicates of commands are safe because payload sets absolute state",
+     "detail": ""
+    },
+    {
+     "k": "g21",
+     "type": "d",
+     "text": "Toggle komutu QoS 1 tekrar gelince pompa açılıp kapanıyordu; toggle kaldırıldı, sadece on/off komutu",
+     "detail": ""
+    },
+    {
+     "k": "g22",
+     "type": "p",
+     "text": "Retained pump ON message re-ran irrigation after broker restart; never set retain on cmd topics",
+     "detail": ""
+    },
+    {
+     "k": "g23",
+     "type": "f",
+     "text": "İki servis aynı MQTT client_id kullanınca birbirini sürekli düşürüyordu; client_id hostname+servis adı",
+     "detail": ""
+    },
+    {
+     "k": "g24",
+     "type": "b",
+     "text": "Collector stopped publishing after wifi drop; paho reconnect needs loop_start and resubscribe in on_connect",
+     "detail": ""
+    },
+    {
+     "k": "g25",
+     "type": "d",
+     "text": "MQTT bağlantısı TLS 8883 ve her cihaza ayrı kullanıcı, ACL ile sadece kendi topic'ine yazabilir",
+     "detail": ""
+    },
+    {
+     "k": "g26",
+     "type": "t",
+     "text": "Mosquitto TLS certificate expires yearly, automate renewal and add an expiry alert",
+     "detail": ""
+    },
+    {
+     "k": "g27",
+     "type": "d",
+     "text": "Sulama eşiği histerezisli: nem %35 altında başla, %45 üstünde dur; tek eşikte röle sürekli tıklıyordu",
+     "detail": "Eşikler zone başına ayrı ayrı değiştirilebiliyor."
+    },
+    {
+     "k": "g28",
+     "type": "p",
+     "text": "Pompa hiçbir koşulda 10 dakikadan uzun kesintisiz çalışmayacak, watchdog donanım seviyesinde kapatır",
+     "detail": "Kullanıcı bunu güvenlik kuralı olarak istedi, ayarlardan değiştirilemez."
+    },
+    {
+     "k": "g29",
+     "type": "f",
+     "text": "Pi reboot sırasında GPIO float olup röleler açılıyordu; active-low röle için pull-up ve boot config gpio=17=op,dh",
+     "detail": ""
+    },
+    {
+     "k": "g30",
+     "type": "f",
+     "text": "Relay board: pump GPIO17, fan GPIO27, vent motor GPIO22, grow light GPIO23; all active-low",
+     "detail": "Writing a HIGH level turns the actuator off."
+    },
+    {
+     "k": "g31",
+     "type": "d",
+     "text": "Motorlu havalandırma kapağında limit switch zorunlu, sadece süreye güvenmek motoru yaktı",
+     "detail": "Süre sınırı yine de ikinci bir güvenlik olarak duruyor."
+    },
+    {
+     "k": "g32",
+     "type": "b",
+     "text": "Vent motor kept running because limit switch wire broke open; use normally-closed wiring so break reads as limit",
+     "detail": ""
+    },
+    {
+     "k": "g33",
+     "type": "d",
+     "text": "Fan kontrolü 28°C'de açar 25°C'de kapatır, ayrıca nem %85 üstündeyse sıcaklıktan bağımsız çalışır",
+     "detail": ""
+    },
+    {
+     "k": "g34",
+     "type": "t",
+     "text": "PID tabanlı havalandırma denenecek, şu an on/off kontrol sıcaklığı 3 derece salındırıyor",
+     "detail": ""
+    },
+    {
+     "k": "g35",
+     "type": "d",
+     "text": "Frost protection: below 4°C close vents and start heater regardless of manual overrides",
+     "detail": "The heater relay is on a separate contactor."
+    },
+    {
+     "k": "g36",
+     "type": "f",
+     "text": "Manual override from app expires after 30 minutes, then automation resumes",
+     "detail": "The app shows a countdown next to the toggle."
+    },
+    {
+     "k": "g37",
+     "type": "b",
+     "text": "Manual override survived reboot forever because expiry was in memory; now persisted with expires_at",
+     "detail": ""
+    },
+    {
+     "k": "g38",
+     "type": "b",
+     "text": "Sulama zamanlayıcısı yaz saati değişiminde iki kez tetiklendi; planlar UTC saklanıp yerel saate çevriliyor",
+     "detail": ""
+    },
+    {
+     "k": "g39",
+     "type": "b",
+     "text": "Pi boots with 1970-like clock without internet and schedules misfired; added DS3231 RTC module",
+     "detail": "The collector refuses to run schedules until the clock is valid."
+    },
+    {
+     "k": "g40",
+     "type": "f",
+     "text": "Watering schedules live in config/schedules.yaml and are hot reloaded on file change",
+     "detail": ""
+    },
+    {
+     "k": "g41",
+     "type": "d",
+     "text": "Mobil uygulama Flutter; tek kod tabanı ve mqtt_client paketi yeterli oldu",
+     "detail": ""
+    },
+    {
+     "k": "g42",
+     "type": "f",
+     "text": "Mobile app talks to cloud REST API for history, subscribes to broker bridge for live values",
+     "detail": ""
+    },
+    {
+     "k": "g43",
+     "type": "d",
+     "text": "Uygulama girişinde e-posta + şifre, cihaz eşleştirme Pi ekranındaki 6 haneli kodla",
+     "detail": "Kod 5 dakika geçerli ve tek kullanımlık."
+    },
+    {
+     "k": "g44",
+     "type": "b",
+     "text": "Access token süresi dolunca uygulama canlı verileri sessizce kesiyordu; refresh sonrası MQTT yeniden bağlanıyor",
+     "detail": ""
+    },
+    {
+     "k": "g45",
+     "type": "f",
+     "text": "Push alerts stopped for some users because stale FCM tokens were never removed; delete on UNREGISTERED",
+     "detail": ""
+    },
+    {
+     "k": "g46",
+     "type": "d",
+     "text": "Sensör arızasında dakikada bir bildirim yağıyordu; aynı alarm için 30 dk cooldown",
+     "detail": ""
+    },
+    {
+     "k": "g47",
+     "type": "p",
+     "text": "Uygulama arayüzü Türkçe, sıcaklık her zaman Celsius, ondalık tek hane",
+     "detail": ""
+    },
+    {
+     "k": "g48",
+     "type": "d",
+     "text": "History chart froze the app with 100k points; API now downsamples to max 500 per series",
+     "detail": ""
+    },
+    {
+     "k": "g49",
+     "type": "t",
+     "text": "Uygulamaya sera bazında birden fazla kullanıcı ve sadece izleme rolü eklenecek",
+     "detail": ""
+    },
+    {
+     "k": "g50",
+     "type": "f",
+     "text": "OTA güncelleme: Pi her gece release tag'ini çeker, health check geçmezse önceki sürüme döner",
+     "detail": "Sağlık kontrolü sensör okuması ve broker bağlantısını doğruluyor."
+    },
+    {
+     "k": "g51",
+     "type": "b",
+     "text": "OTA update during irrigation left pump on; updater now waits until all relays are off",
+     "detail": ""
+    },
+    {
+     "k": "g52",
+     "type": "d",
+     "text": "Cloud sync queues readings on disk while offline and backfills in batches of 500 with exponential backoff",
+     "detail": "The queue file is capped at 200 MB, oldest entries are dropped first."
+    },
+    {
+     "k": "g53",
+     "type": "d",
+     "text": "Backfill after outage inserted duplicate readings; cloud upsert keyed on (device_id, sensor, ts)",
+     "detail": ""
+    },
+    {
+     "k": "g54",
+     "type": "p",
+     "text": "Code and commit messages in English, app strings in Turkish; format with ruff before commit",
+     "detail": ""
+    },
+    {
+     "k": "g55",
+     "type": "p",
+     "text": "Donanıma dokunan kod önce simülasyon modunda (SERA_SIM=1) denenmeli, gerçek rölede test edilmez",
+     "detail": ""
+    },
+    {
+     "k": "g56",
+     "type": "f",
+     "text": "Tests use pytest with fake GPIO from gpiozero MockFactory, no hardware needed",
+     "detail": ""
+    },
+    {
+     "k": "g57",
+     "type": "t",
+     "text": "Add systemd watchdog ping to collector so a hung process gets restarted",
+     "detail": ""
+    },
+    {
+     "k": "g58",
+     "type": "d",
+     "text": "Su deposu seviyesi HC-SR04 ile ölçülür, %10 altında pompa kilitlenir ve bildirim gider",
+     "detail": ""
+    },
+    {
+     "k": "g59",
+     "type": "f",
+     "text": "Device logs go to journald with volatile storage; inspect with journalctl -u collector on the Pi",
+     "detail": ""
+    },
+    {
+     "k": "g60",
+     "type": "f",
+     "text": "Sistem durumu uygulamada son veri zamanından anlaşılır, 2 dakikadan eskiyse cihaz çevrimdışı görünür",
+     "detail": ""
+    }
+   ],
+   "related": [
+    [
+     "g1",
+     "g3"
+    ],
+    [
+     "g2",
+     "g5"
+    ],
+    [
+     "g3",
+     "g4"
+    ],
+    [
+     "g4",
+     "g6"
+    ],
+    [
+     "g7",
+     "g8"
+    ],
+    [
+     "g2",
+     "g11"
+    ],
+    [
+     "g13",
+     "g14"
+    ],
+    [
+     "g15",
+     "g16"
+    ],
+    [
+     "g17",
+     "g25"
+    ],
+    [
+     "g19",
+     "g20"
+    ],
+    [
+     "g21",
+     "g22"
+    ],
+    [
+     "g22",
+     "g23"
+    ],
+    [
+     "g25",
+     "g18"
+    ],
+    [
+     "g26",
+     "g27"
+    ],
+    [
+     "g28",
+     "g29"
+    ],
+    [
+     "g28",
+     "g3"
+    ],
+    [
+     "g30",
+     "g31"
+    ],
+    [
+     "g32",
+     "g33"
+    ],
+    [
+     "g36",
+     "g30"
+    ],
+    [
+     "g37",
+     "g38"
+    ]
+   ]
+  }
+ },
+ "queries": [
+  {
+   "project": "pulse",
+   "q": "refresh token cookie",
+   "want": [
+    "p1"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "pulse",
+   "q": "API key hash",
+   "want": [
+    "p2"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "pulse",
+   "q": "Retry-After header",
+   "want": [
+    "p10"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "pulse",
+   "q": "ReplacingMergeTree duplicate events",
+   "want": [
+    "p14"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "pulse",
+   "q": "CSV export BOM",
+   "want": [
+    "p36"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "pulse",
+   "q": "PgBouncer pool",
+   "want": [
+    "p49"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "pulse",
+   "q": "rotating sessions refreshed",
+   "want": [
+    "p1",
+    "p3"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "pulse",
+   "q": "limiting requests per key",
+   "want": [
+    "p9"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "pulse",
+   "q": "paginating with cursors",
+   "want": [
+    "p30",
+    "p31"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "pulse",
+   "q": "migrating databases on boot",
+   "want": [
+    "p47"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "pulse",
+   "q": "exported files running out memory",
+   "want": [
+    "p37"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "pulse",
+   "q": "alerting repeatedly thresholds",
+   "want": [
+    "p46"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "pulse",
+   "q": "throttling quota public endpoint",
+   "want": [
+    "p9"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "pulse",
+   "q": "sign-in redirect cycle iPhone browser",
+   "want": [
+    "p7"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "pulse",
+   "q": "charged customers twice",
+   "want": [
+    "p39"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "pulse",
+   "q": "clock change missing hour graph",
+   "want": [
+    "p22"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "pulse",
+   "q": "release pipeline production",
+   "want": [
+    "p50"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "pulse",
+   "q": "secrets leaking into logs",
+   "want": [
+    "p5"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "pulse",
+   "q": "oturum yenileme hatası",
+   "want": [
+    "p3"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "pulse",
+   "q": "saat dilimi grafik kayması",
+   "want": [
+    "p20",
+    "p21"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "pulse",
+   "q": "önbellek anahtarı yanlış",
+   "want": [
+    "p25",
+    "p55"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "pulse",
+   "q": "ödeme webhook imza doğrulama",
+   "want": [
+    "p41",
+    "p40"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "pulse",
+   "q": "indeks tabloyu kilitledi",
+   "want": [
+    "p48"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "pulse",
+   "q": "bağımlılık ekleme kuralı",
+   "want": [
+    "p52"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "pulse",
+   "q": "clikhouse too many prats",
+   "want": [
+    "p16"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "pulse",
+   "q": "refrsh token grace windw",
+   "want": [
+    "p3"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "pulse",
+   "q": "idempotncy stripe billing",
+   "want": [
+    "p39"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "pulse",
+   "q": "playwrigt flaky hover",
+   "want": [
+    "p57"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "pulse",
+   "q": "timezon bucketing",
+   "want": [
+    "p21",
+    "p20"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "pulse",
+   "q": "webook retry backof",
+   "want": [
+    "p44"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "okul",
+   "q": "OTP SMS cooldown",
+   "want": [
+    "u3"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "okul",
+   "q": "karne PDF DejaVu",
+   "want": [
+    "u16",
+    "u17"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "okul",
+   "q": "devamsızlık unique index",
+   "want": [
+    "u22"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "okul",
+   "q": "onOneServer çift SMS",
+   "want": [
+    "u25"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "okul",
+   "q": "signed URL fotoğraf",
+   "want": [
+    "u45"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "okul",
+   "q": "preventLazyLoading eager loading",
+   "want": [
+    "u41",
+    "u40"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "okul",
+   "q": "notların yuvarlanması",
+   "want": [
+    "u11"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "okul",
+   "q": "yoklamaları girerken tarihler kayıyor",
+   "want": [
+    "u23"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "okul",
+   "q": "velilere gönderilen mesajların dili",
+   "want": [
+    "u30"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "okul",
+   "q": "öğrencileri silince sayılıyorlar",
+   "want": [
+    "u32"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "okul",
+   "q": "ödemelerin tekrarlanan callbackleri",
+   "want": [
+    "u50"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "okul",
+   "q": "sıralanan isimlerde harfler",
+   "want": [
+    "u38"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "okul",
+   "q": "yetkisiz karne görüntüleme açığı",
+   "want": [
+    "u7"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "okul",
+   "q": "kişisel veri maskeleme kayıtlarda",
+   "want": [
+    "u6"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "okul",
+   "q": "fazla veritabanı sorgusu yavaş sayfa",
+   "want": [
+    "u40"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "okul",
+   "q": "eşzamanlı düzenleme üzerine yazma",
+   "want": [
+    "u43"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "okul",
+   "q": "resim yükleme boyut sınırı",
+   "want": [
+    "u46"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "okul",
+   "q": "sınıf geçirme yarım kaldı",
+   "want": [
+    "u34"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "okul",
+   "q": "parent login one time password",
+   "want": [
+    "u2",
+    "u3"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "okul",
+   "q": "report card broken characters",
+   "want": [
+    "u17"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "okul",
+   "q": "attendance saved wrong day timezone",
+   "want": [
+    "u23"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "okul",
+   "q": "duplicate notifications two servers",
+   "want": [
+    "u25"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "okul",
+   "q": "excel import leading zeros",
+   "want": [
+    "u37"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "okul",
+   "q": "stale push device tokens",
+   "want": [
+    "u29"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "okul",
+   "q": "devamsizlik yarim gun",
+   "want": [
+    "u21"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "okul",
+   "q": "not hesaplma float yuvarlama",
+   "want": [
+    "u12"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "okul",
+   "q": "sifre sifirlma linki 500",
+   "want": [
+    "u4"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "okul",
+   "q": "ogrenci arama buyuk harf isik",
+   "want": [
+    "u39"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "okul",
+   "q": "horizon karne memroy limit",
+   "want": [
+    "u19",
+    "u18"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "okul",
+   "q": "sms rate limt 429",
+   "want": [
+    "u27"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "sera",
+   "q": "ADS1115 I2C address",
+   "want": [
+    "g2"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "sera",
+   "q": "DS18B20 85.0 derece",
+   "want": [
+    "g10"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "sera",
+   "q": "database is locked WAL",
+   "want": [
+    "g16"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "sera",
+   "q": "retain cmd topics",
+   "want": [
+    "g22"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "sera",
+   "q": "histerezis sulama eşiği",
+   "want": [
+    "g27"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "sera",
+   "q": "limit switch normally-closed",
+   "want": [
+    "g32",
+    "g31"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "sera",
+   "q": "sensörlerin kalibre edilmesi",
+   "want": [
+    "g4",
+    "g6"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "sera",
+   "q": "pompaların çalışma süreleri",
+   "want": [
+    "g28"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "sera",
+   "q": "rölelerin açılması boot",
+   "want": [
+    "g29"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "sera",
+   "q": "reconnecting after dropped wifi",
+   "want": [
+    "g24"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "sera",
+   "q": "bildirimlerin yağması",
+   "want": [
+    "g46"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "sera",
+   "q": "overriding manually expired",
+   "want": [
+    "g36",
+    "g37"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "sera",
+   "q": "corroded probe replacement choice",
+   "want": [
+    "g1"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "sera",
+   "q": "frozen humidity reading dew",
+   "want": [
+    "g8"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "sera",
+   "q": "memory card wear out",
+   "want": [
+    "g14",
+    "g13"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "sera",
+   "q": "don koruması ısıtıcı",
+   "want": [
+    "g35"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "sera",
+   "q": "firmware upgrade rollback",
+   "want": [
+    "g50"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "sera",
+   "q": "reservoir empty dry-run protection",
+   "want": [
+    "g58"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "sera",
+   "q": "moisture noise during pumping",
+   "want": [
+    "g3"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "sera",
+   "q": "yaz saati çift sulama schedule",
+   "want": [
+    "g38"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "sera",
+   "q": "internet yokken saat yanlış",
+   "want": [
+    "g39"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "sera",
+   "q": "pump safety maximum runtime",
+   "want": [
+    "g28"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "sera",
+   "q": "komut tekrar gelince ne olur",
+   "want": [
+    "g21",
+    "g22"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "sera",
+   "q": "uygulama grafik donuyor çok veri",
+   "want": [
+    "g48"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "sera",
+   "q": "mosquito broker yerel",
+   "want": [
+    "g18"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "sera",
+   "q": "sht31 condensaton heater",
+   "want": [
+    "g8"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "sera",
+   "q": "toprak nemi olcum ziplama",
+   "want": [
+    "g3"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "sera",
+   "q": "mqtt clinet_id dusme",
+   "want": [
+    "g23"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "sera",
+   "q": "dublicate readings backfil",
+   "want": [
+    "g53"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "sera",
+   "q": "havalandirma motoru limt switch",
+   "want": [
+    "g31",
+    "g32"
+   ],
+   "kind": "typo"
+  }
+ ],
+ "no_answer": [
+  {
+   "project": "pulse",
+   "q": "mobile app push notifications"
+  },
+  {
+   "project": "pulse",
+   "q": "two factor authentication TOTP"
+  },
+  {
+   "project": "pulse",
+   "q": "dark mode theming"
+  },
+  {
+   "project": "pulse",
+   "q": "audit log for admin actions"
+  },
+  {
+   "project": "pulse",
+   "q": "GraphQL subscriptions"
+  },
+  {
+   "project": "pulse",
+   "q": "i18n translation files"
+  },
+  {
+   "project": "pulse",
+   "q": "Kubernetes autoscaling rules"
+  },
+  {
+   "project": "pulse",
+   "q": "backup restore drill"
+  },
+  {
+   "project": "pulse",
+   "q": "funnel analysis computation"
+  },
+  {
+   "project": "pulse",
+   "q": "Slack integration install"
+  },
+  {
+   "project": "pulse",
+   "q": "password reset email flow"
+  },
+  {
+   "project": "pulse",
+   "q": "websocket live dashboard updates"
+  },
+  {
+   "project": "pulse",
+   "q": "A/B experiment statistics"
+  },
+  {
+   "project": "pulse",
+   "q": "data residency EU region"
+  },
+  {
+   "project": "pulse",
+   "q": "Sentry source maps upload"
+  },
+  {
+   "project": "pulse",
+   "q": "onboarding tour tooltips"
+  },
+  {
+   "project": "pulse",
+   "q": "IP allowlist per workspace"
+  },
+  {
+   "project": "pulse",
+   "q": "PDF report scheduling"
+  },
+  {
+   "project": "pulse",
+   "q": "terraform state bucket"
+  },
+  {
+   "project": "pulse",
+   "q": "role based permissions viewer editor"
+  },
+  {
+   "project": "okul",
+   "q": "kütüphane kitap ödünç takibi"
+  },
+  {
+   "project": "okul",
+   "q": "yemekhane menüsü yayınlama"
+  },
+  {
+   "project": "okul",
+   "q": "servis aracı canlı konum takibi"
+  },
+  {
+   "project": "okul",
+   "q": "online sınav gözetimi"
+  },
+  {
+   "project": "okul",
+   "q": "rehberlik görüşme notları"
+  },
+  {
+   "project": "okul",
+   "q": "mezun takip modülü"
+  },
+  {
+   "project": "okul",
+   "q": "veli toplantısı randevu sistemi"
+  },
+  {
+   "project": "okul",
+   "q": "ders içi video konferans"
+  },
+  {
+   "project": "okul",
+   "q": "öğretmen maaş bordrosu"
+  },
+  {
+   "project": "okul",
+   "q": "dark mode tema ayarı"
+  },
+  {
+   "project": "okul",
+   "q": "kulüp ve etkinlik kayıtları"
+  },
+  {
+   "project": "okul",
+   "q": "QR kod ile turnike geçişi"
+  },
+  {
+   "project": "okul",
+   "q": "çoklu okul kampüs desteği"
+  },
+  {
+   "project": "okul",
+   "q": "ödev teslim dosya kontrolü intihal"
+  },
+  {
+   "project": "okul",
+   "q": "e-posta şablon editörü"
+  },
+  {
+   "project": "okul",
+   "q": "Kubernetes deployment ayarları"
+  },
+  {
+   "project": "okul",
+   "q": "öğrenci sağlık aşı takvimi"
+  },
+  {
+   "project": "okul",
+   "q": "websocket canlı mesajlaşma"
+  },
+  {
+   "project": "okul",
+   "q": "e-fatura kesimi"
+  },
+  {
+   "project": "okul",
+   "q": "nöbet çizelgesi oluşturma"
+  },
+  {
+   "project": "sera",
+   "q": "CO2 sensor calibration"
+  },
+  {
+   "project": "sera",
+   "q": "gübre dozajlama pompası pH kontrolü"
+  },
+  {
+   "project": "sera",
+   "q": "camera based pest detection"
+  },
+  {
+   "project": "sera",
+   "q": "solar panel battery monitoring"
+  },
+  {
+   "project": "sera",
+   "q": "hava durumu API entegrasyonu"
+  },
+  {
+   "project": "sera",
+   "q": "LoRa long range nodes"
+  },
+  {
+   "project": "sera",
+   "q": "abonelik ödeme sistemi"
+  },
+  {
+   "project": "sera",
+   "q": "voice assistant integration"
+  },
+  {
+   "project": "sera",
+   "q": "yield prediction machine learning"
+  },
+  {
+   "project": "sera",
+   "q": "su sayacı tüketim raporu"
+  },
+  {
+   "project": "sera",
+   "q": "Zigbee device pairing"
+  },
+  {
+   "project": "sera",
+   "q": "Grafana dashboard setup"
+  },
+  {
+   "project": "sera",
+   "q": "iOS widget ana ekran"
+  },
+  {
+   "project": "sera",
+   "q": "BLE provisioning of new devices"
+  },
+  {
+   "project": "sera",
+   "q": "elektrik tüketimi ölçümü"
+  },
+  {
+   "project": "sera",
+   "q": "export history to Excel"
+  },
+  {
+   "project": "sera",
+   "q": "fire or smoke detection"
+  },
+  {
+   "project": "sera",
+   "q": "dil desteği İngilizce arayüz"
+  },
+  {
+   "project": "sera",
+   "q": "kubernetes cluster for cloud"
+  },
+  {
+   "project": "sera",
+   "q": "seed planting calendar"
+  }
+ ],
+ "prompts": [
+  {
+   "project": "pulse",
+   "text": "users keep getting logged out when they have two tabs open, any idea?",
+   "want": [
+    "p3"
+   ]
+  },
+  {
+   "project": "pulse",
+   "text": "add a new endpoint for exporting funnels as CSV, germans will open it in excel",
+   "want": [
+    "p35",
+    "p36"
+   ]
+  },
+  {
+   "project": "pulse",
+   "text": "the hourly chart looks weird for last sunday in march, there's a hole",
+   "want": [
+    "p22"
+   ]
+  },
+  {
+   "project": "pulse",
+   "text": "I need to add an index to the events-heavy accounts table in prod",
+   "want": [
+    "p48"
+   ]
+  },
+  {
+   "project": "pulse",
+   "text": "partner says our API returns 429 and their script just keeps retrying",
+   "want": [
+    "p10"
+   ]
+  },
+  {
+   "project": "pulse",
+   "text": "can you make the usage cron safe to run more than once",
+   "want": [
+    "p39"
+   ]
+  },
+  {
+   "project": "pulse",
+   "text": "new filter type for saved segments: \"property contains\", add it to the query builder",
+   "want": [
+    "p27",
+    "p28"
+   ]
+  },
+  {
+   "project": "pulse",
+   "text": "stripe webhook returns 400 signature mismatch on staging",
+   "want": [
+    "p41"
+   ]
+  },
+  {
+   "project": "pulse",
+   "text": "load test shows postgres refusing connections, fix pls",
+   "want": [
+    "p49"
+   ]
+  },
+  {
+   "project": "pulse",
+   "text": "numbers on dashboard don't change when I switch workspaces lol",
+   "want": [
+    "p55"
+   ]
+  },
+  {
+   "project": "pulse",
+   "text": "rename this variable to something clearer",
+   "want": []
+  },
+  {
+   "project": "pulse",
+   "text": "thanks, looks good, commit it",
+   "want": []
+  },
+  {
+   "project": "pulse",
+   "text": "write a unit test for this function",
+   "want": []
+  },
+  {
+   "project": "pulse",
+   "text": "can you explain what this regex does",
+   "want": []
+  },
+  {
+   "project": "pulse",
+   "text": "make the button a bit bigger and center it",
+   "want": []
+  },
+  {
+   "project": "pulse",
+   "text": "add a dark mode toggle to the settings page",
+   "want": []
+  },
+  {
+   "project": "pulse",
+   "text": "summarize the diff before I push",
+   "want": []
+  },
+  {
+   "project": "pulse",
+   "text": "fix the typo in the footer copyright year",
+   "want": []
+  },
+  {
+   "project": "pulse",
+   "text": "we want two factor auth with authenticator apps, sketch a plan",
+   "want": []
+  },
+  {
+   "project": "pulse",
+   "text": "convert this callback code to async/await",
+   "want": []
+  },
+  {
+   "project": "okul",
+   "text": "veli şikayet etmiş, linkteki numarayı değiştirince başka öğrenci açılıyormuş galiba bi bak",
+   "want": [
+    "u7"
+   ]
+  },
+  {
+   "project": "okul",
+   "text": "yazılı girilmemiş öğrencinin ortalaması çok düşük görünüyor neden",
+   "want": [
+    "u13"
+   ]
+  },
+  {
+   "project": "okul",
+   "text": "gece yoklama girdim dünün tarihine yazdı yine",
+   "want": [
+    "u23"
+   ]
+  },
+  {
+   "project": "okul",
+   "text": "toplu sms atarken sağlayıcı hata dönüyor, kuyruğu düzeltelim",
+   "want": [
+    "u27"
+   ]
+  },
+  {
+   "project": "okul",
+   "text": "karne çıktısında türkçe karakterler bozuk",
+   "want": [
+    "u17"
+   ]
+  },
+  {
+   "project": "okul",
+   "text": "excelden öğrenci yüklerken okul numaralarının başındaki sıfırlar gidiyor",
+   "want": [
+    "u37"
+   ]
+  },
+  {
+   "project": "okul",
+   "text": "gecikmiş aidatlar için velilere hatırlatma ekleyelim",
+   "want": [
+    "u51",
+    "u30"
+   ]
+  },
+  {
+   "project": "okul",
+   "text": "sınıf listesi sayfası açılmıyor resmen, çok yavaş",
+   "want": [
+    "u40"
+   ]
+  },
+  {
+   "project": "okul",
+   "text": "veliler fotoğraf yüklerken 413 hatası alıyor",
+   "want": [
+    "u46"
+   ]
+  },
+  {
+   "project": "okul",
+   "text": "dönem notu kesinleştikten sonra öğretmen değiştirebilsin mi, nasıl yapıyorduk",
+   "want": [
+    "u14"
+   ]
+  },
+  {
+   "project": "okul",
+   "text": "bana bu fonksiyonun testini de yaz",
+   "want": []
+  },
+  {
+   "project": "okul",
+   "text": "değişkenin adını daha anlaşılır yap",
+   "want": []
+  },
+  {
+   "project": "okul",
+   "text": "tamam güzel oldu, bunu commitle artık",
+   "want": []
+  },
+  {
+   "project": "okul",
+   "text": "bu hatayı bana açıklar mısın, syntax error unexpected token",
+   "want": []
+  },
+  {
+   "project": "okul",
+   "text": "şu butonun rengini lacivert yapar mısın",
+   "want": []
+  },
+  {
+   "project": "okul",
+   "text": "kütüphane için kitap ödünç alma modülü başlatalım",
+   "want": []
+  },
+  {
+   "project": "okul",
+   "text": "readme dosyasına kurulum adımlarını da ekle",
+   "want": []
+  },
+  {
+   "project": "okul",
+   "text": "şu if bloğunu biraz sadeleştir",
+   "want": []
+  },
+  {
+   "project": "okul",
+   "text": "yemekhane menüsü için basit bir sayfa lazım",
+   "want": []
+  },
+  {
+   "project": "okul",
+   "text": "composer paketlerinde güncel olmayan var mı bak",
+   "want": []
+  },
+  {
+   "project": "sera",
+   "text": "pompa kendi kendine açılıyor her restartta, neden olabilir",
+   "want": [
+    "g29",
+    "g22"
+   ]
+  },
+  {
+   "project": "sera",
+   "text": "humidity has been stuck at 100 since this morning",
+   "want": [
+    "g8"
+   ]
+  },
+  {
+   "project": "sera",
+   "text": "su sıcaklığı bazen 85 gösteriyor saçma",
+   "want": [
+    "g10"
+   ]
+  },
+  {
+   "project": "sera",
+   "text": "after the internet came back the cloud shows every reading twice",
+   "want": [
+    "g53"
+   ]
+  },
+  {
+   "project": "sera",
+   "text": "I want to add a \"toggle pump\" button to the app",
+   "want": [
+    "g21"
+   ]
+  },
+  {
+   "project": "sera",
+   "text": "sulama süresini ayarlardan 20 dakikaya çıkarabilelim",
+   "want": [
+    "g28"
+   ]
+  },
+  {
+   "project": "sera",
+   "text": "users complain they stopped getting notifications on their phones",
+   "want": [
+    "g45"
+   ]
+  },
+  {
+   "project": "sera",
+   "text": "yeni bir nem sensörü taktım, değerleri yüzdeye çevirmem lazım",
+   "want": [
+    "g4"
+   ]
+  },
+  {
+   "project": "sera",
+   "text": "the app's live values stop updating after about an hour",
+   "want": [
+    "g44"
+   ]
+  },
+  {
+   "project": "sera",
+   "text": "Pi'yi internetsiz açınca zamanlanmış sulamalar saçmalıyor",
+   "want": [
+    "g39"
+   ]
+  },
+  {
+   "project": "sera",
+   "text": "bu fonksiyon için pytest yaz",
+   "want": []
+  },
+  {
+   "project": "sera",
+   "text": "rename this class to SensorReader",
+   "want": []
+  },
+  {
+   "project": "sera",
+   "text": "thanks, looks good, commit it",
+   "want": []
+  },
+  {
+   "project": "sera",
+   "text": "şu log mesajındaki yazım hatasını düzelt",
+   "want": []
+  },
+  {
+   "project": "sera",
+   "text": "can you add type hints to this file",
+   "want": []
+  },
+  {
+   "project": "sera",
+   "text": "CO2 sensörü eklemek istiyorum, hangisini alsam",
+   "want": []
+  },
+  {
+   "project": "sera",
+   "text": "Grafana ile güzel bir dashboard kuralım",
+   "want": []
+  },
+  {
+   "project": "sera",
+   "text": "uygulamanın ikonunu yeni logoyla değiştir lütfen",
+   "want": []
+  },
+  {
+   "project": "sera",
+   "text": "explain what asyncio.gather does here",
+   "want": []
+  },
+  {
+   "project": "sera",
+   "text": "bu dosyayı iki modüle böl",
+   "want": []
+  }
+ ],
+ "cross": [
+  {
+   "from": "pulse",
+   "q": "cron job sends duplicates on two instances",
+   "want": [
+    [
+     "okul",
+     "u25"
+    ]
+   ]
+  },
+  {
+   "from": "okul",
+   "q": "API 429 alıp sürekli tekrar deniyor",
+   "want": [
+    [
+     "pulse",
+     "p10"
+    ],
+    [
+     "pulse",
+     "p9"
+    ]
+   ]
+  },
+  {
+   "from": "sera",
+   "q": "duplicate rows after retrying ingestion",
+   "want": [
+    [
+     "pulse",
+     "p14"
+    ]
+   ]
+  },
+  {
+   "from": "pulse",
+   "q": "push tokens of uninstalled apps pile up",
+   "want": [
+    [
+     "okul",
+     "u29"
+    ],
+    [
+     "sera",
+     "g45"
+    ]
+   ]
+  },
+  {
+   "from": "okul",
+   "q": "bağlantı koptuktan sonra aynı kayıtlar iki kez yazıldı",
+   "want": [
+    [
+     "sera",
+     "g53"
+    ]
+   ]
+  },
+  {
+   "from": "sera",
+   "q": "DST shift breaks hourly day buckets",
+   "want": [
+    [
+     "pulse",
+     "p22"
+    ]
+   ]
+  },
+  {
+   "from": "pulse",
+   "q": "upload rejected with 413 too large",
+   "want": [
+    [
+     "okul",
+     "u46"
+    ]
+   ]
+  },
+  {
+   "from": "okul",
+   "q": "alarm eşikte gidip gelince sürekli bildirim",
+   "want": [
+    [
+     "pulse",
+     "p46"
+    ],
+    [
+     "sera",
+     "g46"
+    ]
+   ]
+  },
+  {
+   "from": "sera",
+   "q": "grafik binlerce noktada kasıyor",
+   "want": [
+    [
+     "pulse",
+     "p19"
+    ]
+   ]
+  },
+  {
+   "from": "pulse",
+   "q": "concurrent edits overwrite each other",
+   "want": [
+    [
+     "okul",
+     "u43"
+    ]
+   ]
+  },
+  {
+   "from": "sera",
+   "q": "büyük export bellek dolduruyor",
+   "want": [
+    [
+     "pulse",
+     "p37"
+    ],
+    [
+     "okul",
+     "u19"
+    ]
+   ]
+  },
+  {
+   "from": "okul",
+   "q": "excelde türkçe karakterler bozuk csv",
+   "want": [
+    [
+     "pulse",
+     "p36"
+    ]
+   ]
+  },
+  {
+   "from": "sera",
+   "q": "payment callback processed twice idempotency",
+   "want": [
+    [
+     "okul",
+     "u50"
+    ],
+    [
+     "pulse",
+     "p39"
+    ]
+   ]
+  },
+  {
+   "from": "pulse",
+   "q": "records saved under previous date because server is UTC",
+   "want": [
+    [
+     "okul",
+     "u23"
+    ]
+   ]
+  },
+  {
+   "from": "sera",
+   "q": "kullanıcı oturumu rastgele düşüyor token yenileme",
+   "want": [
+    [
+     "pulse",
+     "p3"
+    ]
+   ]
+  }
+ ]
+}

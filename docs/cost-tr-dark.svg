@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 150" width="860" height="150" role="img" aria-label="1.000 notlu bir projede oturum başında okunan token: Bütün notları yüklemek 44.377, agent-brain 402" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<text x="20" y="28" font-size="15" fill="#efefef" font-weight="600" text-anchor="start">1.000 notlu bir projede oturum başında okunan token</text>
+<path d="M210 50 V134" stroke="#3d3d3d" stroke-width="1"/>
+<text x="196" y="74" font-size="14" fill="#efefef" font-weight="400" text-anchor="end">Bütün notları yüklemek</text>
+<path d="M210 58 H726.0 Q730.0 58 730.0 62 V76 Q730.0 80 726.0 80 H210 Z" fill="#5c5c5c"/>
+<text x="740" y="74" font-size="14" fill="#efefef" font-weight="600" text-anchor="start">44.377</text>
+<text x="196" y="114" font-size="14" fill="#efefef" font-weight="400" text-anchor="end">agent-brain</text>
+<path d="M210 98 H213.0 Q216.0 98 216.0 101 V117 Q216.0 120 213.0 120 H210 Z" fill="#338ced"/>
+<text x="226" y="114" font-size="14" fill="#efefef" font-weight="600" text-anchor="start">402</text>
+</svg>

@@ -1,0 +1,2701 @@
+{
+ "projects": {
+  "shop": {
+   "notes": [
+    {
+     "k": "s1",
+     "type": "d",
+     "text": "Payments go through Stripe PaymentIntents, not Charges API, because SCA/3DS is mandatory for EU cards",
+     "detail": "Charges was dropped after 14% of German test orders failed authentication."
+    },
+    {
+     "k": "s2",
+     "type": "d",
+     "text": "Order state machine lives in services/orders/state.ts; transitions only via transition(), never direct status updates",
+     "detail": "Direct updates skipped the audit log and stock release hooks."
+    },
+    {
+     "k": "s3",
+     "type": "d",
+     "text": "Money stored as integer cents in bigint columns, currency code beside it; no floats anywhere",
+     "detail": "Format for display only at the UI edge."
+    },
+    {
+     "k": "s4",
+     "type": "d",
+     "text": "Chose Postgres full-text search over Elasticsearch: catalog is 8k SKUs, ops cost not worth it",
+     "detail": "Revisit if catalog passes 200k or we need fuzzy facets."
+    },
+    {
+     "k": "s5",
+     "type": "d",
+     "text": "Guest cart persisted in Redis with 14-day TTL, merged into user cart on login, quantities capped at stock",
+     "detail": ""
+    },
+    {
+     "k": "s6",
+     "type": "d",
+     "text": "Transactional email sent through BullMQ queue, never inline in request handler, to survive Postmark outages",
+     "detail": "The worker retries failed sends five times."
+    },
+    {
+     "k": "s7",
+     "type": "d",
+     "text": "Product images served from S3 behind CloudFront, resized on upload with sharp into 320, 800, 1600 px",
+     "detail": ""
+    },
+    {
+     "k": "s8",
+     "type": "d",
+     "text": "Auth uses httpOnly session cookies, not JWT in localStorage, to limit XSS token theft",
+     "detail": "Sessions live in Redis so logout is immediate."
+    },
+    {
+     "k": "s9",
+     "type": "d",
+     "text": "Tax calculation delegated to TaxJar at checkout; cached per zip+category for 1 hour",
+     "detail": ""
+    },
+    {
+     "k": "s10",
+     "type": "d",
+     "text": "Stock is reserved at checkout start for 15 minutes, released by expire-reservations cron",
+     "detail": "Reserving at add-to-cart locked inventory for abandoned carts."
+    },
+    {
+     "k": "s11",
+     "type": "d",
+     "text": "Next.js ISR for product pages with revalidate=300; price changes trigger on-demand revalidation",
+     "detail": ""
+    },
+    {
+     "k": "s12",
+     "type": "d",
+     "text": "Refunds are issued only from admin panel and recorded in refunds table before calling Stripe",
+     "detail": "The row stays pending until Stripe confirms."
+    },
+    {
+     "k": "s13",
+     "type": "d",
+     "text": "Feature flags kept in a plain flags table, not LaunchDarkly, to avoid another paid vendor",
+     "detail": ""
+    },
+    {
+     "k": "s14",
+     "type": "d",
+     "text": "Shipping rates come from Shippo, with flat 7.90 EUR fallback if API exceeds 2 seconds",
+     "detail": ""
+    },
+    {
+     "k": "s15",
+     "type": "d",
+     "text": "Migrations use Prisma migrate; destructive column drops are done in two releases, expand then contract",
+     "detail": ""
+    },
+    {
+     "k": "s16",
+     "type": "d",
+     "text": "Coupons are non-stackable by design; highest discount wins to keep margin predictable",
+     "detail": "Sales team asked twice and was refused."
+    },
+    {
+     "k": "s17",
+     "type": "d",
+     "text": "API errors return RFC 7807 problem+json with a stable code field the frontend maps to messages",
+     "detail": ""
+    },
+    {
+     "k": "s18",
+     "type": "d",
+     "text": "Deploys are blue-green on Fly.io; health check /api/healthz must verify DB and Redis",
+     "detail": ""
+    },
+    {
+     "k": "s19",
+     "type": "b",
+     "text": "Duplicate orders on Stripe webhook retry: fixed by unique index on processed_events.stripe_event_id",
+     "detail": "Stripe retries for up to 3 days when we answer slower than 10s."
+    },
+    {
+     "k": "s20",
+     "type": "b",
+     "text": "Oversell on flash sale: two buyers got last item; now SELECT ... FOR UPDATE on inventory row",
+     "detail": "Lock is held only for the duration of the order insert."
+    },
+    {
+     "k": "s21",
+     "type": "b",
+     "text": "Order dates shifted one day in admin report: grouped by UTC, now grouped in Europe/Berlin",
+     "detail": ""
+    },
+    {
+     "k": "s22",
+     "type": "b",
+     "text": "Prisma P2024 pool timeout under load: per-instance connection_limit was 5, added PgBouncer transaction mode",
+     "detail": "Also needed pgbouncer=true in the connection string to disable prepared statements."
+    },
+    {
+     "k": "s23",
+     "type": "b",
+     "text": "Portrait product photos appeared sideways: sharp pipeline ignored EXIF orientation, added rotate() first",
+     "detail": ""
+    },
+    {
+     "k": "s24",
+     "type": "b",
+     "text": "Cart total off by 1 cent: percentage discount rounded per line, now rounded once on subtotal",
+     "detail": ""
+    },
+    {
+     "k": "s25",
+     "type": "b",
+     "text": "Stale prices after deploy: CloudFront cached HTML with max-age 86400, set s-maxage=60 for pages",
+     "detail": ""
+    },
+    {
+     "k": "s26",
+     "type": "b",
+     "text": "Double charge on double-click Pay button: disable button and pass Stripe idempotency key per cart",
+     "detail": "Key is derived from cart id and total."
+    },
+    {
+     "k": "s27",
+     "type": "b",
+     "text": "Postmark 429 during newsletter blast: added BullMQ limiter 40 jobs per second with exponential backoff",
+     "detail": ""
+    },
+    {
+     "k": "s28",
+     "type": "b",
+     "text": "Admin live order feed leaked memory: SSE listeners never removed on disconnect, now off() on close",
+     "detail": ""
+    },
+    {
+     "k": "s29",
+     "type": "b",
+     "text": "Users randomly logged out: two parallel requests rotated session id, added 30s grace for old id",
+     "detail": ""
+    },
+    {
+     "k": "s30",
+     "type": "b",
+     "text": "Category page took 4s: N+1 on product variants, replaced with single include query",
+     "detail": ""
+    },
+    {
+     "k": "s31",
+     "type": "b",
+     "text": "CSV export showed garbled umlauts in Excel: prepend UTF-8 BOM and use semicolon delimiter",
+     "detail": "German Excel expects semicolons by default."
+    },
+    {
+     "k": "s32",
+     "type": "b",
+     "text": "Safari checkout blank screen: Intl.DateTimeFormat got 'YYYY-MM-DD HH:mm' string, parse as ISO instead",
+     "detail": ""
+    },
+    {
+     "k": "s33",
+     "type": "f",
+     "text": "Stripe webhook handler is at app/api/webhooks/stripe/route.ts, verifies signature with raw body",
+     "detail": "Do not parse JSON before verifying."
+    },
+    {
+     "k": "s34",
+     "type": "f",
+     "text": "Local Stripe webhook testing: run stripe listen --forward-to localhost:3000/api/webhooks/stripe",
+     "detail": ""
+    },
+    {
+     "k": "s35",
+     "type": "f",
+     "text": "Seed script prisma/seed.ts creates 50 products, 3 categories and one admin user",
+     "detail": ""
+    },
+    {
+     "k": "s36",
+     "type": "f",
+     "text": "Admin panel is under app/(admin), guarded by role check in middleware.ts",
+     "detail": ""
+    },
+    {
+     "k": "s37",
+     "type": "f",
+     "text": "Cron jobs defined in worker/schedule.ts and run by a single worker machine, not the web instances",
+     "detail": "Running two workers would fire jobs twice."
+    },
+    {
+     "k": "s38",
+     "type": "f",
+     "text": "Email templates are React Email components in emails/, preview with pnpm email:dev on port 3001",
+     "detail": ""
+    },
+    {
+     "k": "s39",
+     "type": "f",
+     "text": "Search indexing uses generated tsvector column search_doc with GIN index, english dictionary",
+     "detail": ""
+    },
+    {
+     "k": "s40",
+     "type": "f",
+     "text": "E2E tests with Playwright in e2e/, need docker compose up for Postgres and Redis first",
+     "detail": "CI runs them against a fresh database."
+    },
+    {
+     "k": "s41",
+     "type": "f",
+     "text": "Env vars validated with zod in lib/env.ts; app refuses to boot if one is missing",
+     "detail": ""
+    },
+    {
+     "k": "s42",
+     "type": "f",
+     "text": "Abandoned cart email fires 24 hours after last cart update, only for logged-in users who opted in",
+     "detail": ""
+    },
+    {
+     "k": "s43",
+     "type": "f",
+     "text": "Invoice PDFs generated by worker with pdfkit and stored in private S3 bucket, links expire in 10 minutes",
+     "detail": ""
+    },
+    {
+     "k": "s44",
+     "type": "f",
+     "text": "Inventory sync from warehouse arrives as nightly SFTP CSV, imported by worker/import-stock.ts",
+     "detail": ""
+    },
+    {
+     "k": "s45",
+     "type": "f",
+     "text": "Rate limiting on login and checkout done with Redis sliding window in lib/ratelimit.ts",
+     "detail": ""
+    },
+    {
+     "k": "s46",
+     "type": "f",
+     "text": "Sentry receives server and client errors; source maps uploaded during CI build step",
+     "detail": ""
+    },
+    {
+     "k": "s47",
+     "type": "f",
+     "text": "Frontend state for cart uses Zustand store in stores/cart.ts, synced to server with optimistic updates",
+     "detail": ""
+    },
+    {
+     "k": "s48",
+     "type": "f",
+     "text": "Sitemap and product JSON-LD structured data are generated in app/sitemap.ts and ProductSchema.tsx",
+     "detail": ""
+    },
+    {
+     "k": "s49",
+     "type": "t",
+     "text": "Add Apple Pay and Google Pay via Stripe Payment Request button on checkout page",
+     "detail": ""
+    },
+    {
+     "k": "s50",
+     "type": "t",
+     "text": "Partial refunds still unsupported in admin; need line-item selection and restock option",
+     "detail": ""
+    },
+    {
+     "k": "s51",
+     "type": "t",
+     "text": "Replace offset pagination on orders list with keyset pagination, page 500 takes 3 seconds",
+     "detail": ""
+    },
+    {
+     "k": "s52",
+     "type": "t",
+     "text": "Accessibility pass on checkout: form errors not announced to screen readers",
+     "detail": ""
+    },
+    {
+     "k": "s53",
+     "type": "t",
+     "text": "Upgrade Next.js to 15 once next-intl supports it, blocked for now",
+     "detail": ""
+    },
+    {
+     "k": "s54",
+     "type": "t",
+     "text": "Write load test for flash sale scenario with k6, 500 concurrent checkouts",
+     "detail": ""
+    },
+    {
+     "k": "s55",
+     "type": "p",
+     "text": "Always use pnpm, never npm or yarn; CI fails on a stray package-lock.json",
+     "detail": "Lockfile is pnpm-lock.yaml."
+    },
+    {
+     "k": "s56",
+     "type": "p",
+     "text": "Conventional commits, one logical change per PR, squash merge only",
+     "detail": ""
+    },
+    {
+     "k": "s57",
+     "type": "p",
+     "text": "No default exports in shared code; Next.js page and layout files are the only exception",
+     "detail": ""
+    },
+    {
+     "k": "s58",
+     "type": "p",
+     "text": "Never edit an already-applied migration; add a new one instead",
+     "detail": ""
+    },
+    {
+     "k": "s59",
+     "type": "p",
+     "text": "UI copy lives in messages/en.json and messages/de.json, no hardcoded strings in components",
+     "detail": ""
+    },
+    {
+     "k": "s60",
+     "type": "p",
+     "text": "Prefer server components; add 'use client' only when the component needs state or effects",
+     "detail": ""
+    }
+   ],
+   "related": [
+    [
+     "s1",
+     "s33"
+    ],
+    [
+     "s1",
+     "s19"
+    ],
+    [
+     "s19",
+     "s33"
+    ],
+    [
+     "s33",
+     "s34"
+    ],
+    [
+     "s1",
+     "s26"
+    ],
+    [
+     "s26",
+     "s49"
+    ],
+    [
+     "s2",
+     "s12"
+    ],
+    [
+     "s2",
+     "s10"
+    ],
+    [
+     "s10",
+     "s20"
+    ],
+    [
+     "s20",
+     "s54"
+    ],
+    [
+     "s5",
+     "s47"
+    ],
+    [
+     "s7",
+     "s23"
+    ],
+    [
+     "s11",
+     "s25"
+    ],
+    [
+     "s6",
+     "s27"
+    ],
+    [
+     "s6",
+     "s38"
+    ],
+    [
+     "s8",
+     "s29"
+    ],
+    [
+     "s8",
+     "s45"
+    ],
+    [
+     "s12",
+     "s50"
+    ],
+    [
+     "s4",
+     "s39"
+    ],
+    [
+     "s37",
+     "s10"
+    ]
+   ]
+  },
+  "klinik": {
+   "notes": [
+    {
+     "k": "k1",
+     "type": "d",
+     "text": "Randevu çakışmasını engellemek için Postgres exclusion constraint (tstzrange + gist) kullanıyoruz, uygulama kontrolü yetmiyor",
+     "detail": "Aynı doktora aynı saate iki kayıt açılabiliyordu; constraint bunu veritabanında kesiyor."
+    },
+    {
+     "k": "k2",
+     "type": "d",
+     "text": "Tüm tarihler DB'de UTC, ekranda Europe/Istanbul; dayjs timezone plugin dışında tarih işlemi yapılmıyor",
+     "detail": "Gün sınırı hesapları da İstanbul saatine göre yapılmalı."
+    },
+    {
+     "k": "k3",
+     "type": "d",
+     "text": "SMS sağlayıcı olarak Netgsm seçildi: Türkçe karakter desteği ve İYS entegrasyonu Twilio'dan ucuz",
+     "detail": ""
+    },
+    {
+     "k": "k4",
+     "type": "d",
+     "text": "Hasta TC kimlik numarası AES-256-GCM ile şifreli saklanıyor, aramalar için ayrı HMAC hash kolonu var",
+     "detail": "KVKK gereği düz metin tutulmuyor; hash sayesinde eşitlik araması yapılabiliyor."
+    },
+    {
+     "k": "k5",
+     "type": "d",
+     "text": "Backend NestJS, frontend Vue 3; Nuxt kullanmadık çünkü panel login arkasında, SSR gereksiz",
+     "detail": ""
+    },
+    {
+     "k": "k6",
+     "type": "d",
+     "text": "Randevu hatırlatmaları randevudan 24 saat ve 2 saat önce, gece 21:00-09:00 arası SMS atılmaz",
+     "detail": "Gece aralığına denk gelen mesajlar 09:00'a ertelenir."
+    },
+    {
+     "k": "k7",
+     "type": "d",
+     "text": "Hasta kayıtları hard delete edilmez, deleted_at ile soft delete; yasal saklama süresi 20 yıl",
+     "detail": ""
+    },
+    {
+     "k": "k8",
+     "type": "d",
+     "text": "Rol yapısı: admin, doktor, sekreter; sekreter muayene notlarını göremez",
+     "detail": "Yetki kontrolü NestJS guard ile endpoint seviyesinde yapılıyor."
+    },
+    {
+     "k": "k9",
+     "type": "d",
+     "text": "Doktor çalışma saatleri haftalık şablon + istisna tablosu olarak modellendi, her slot tek tek kaydedilmiyor",
+     "detail": ""
+    },
+    {
+     "k": "k10",
+     "type": "d",
+     "text": "Online ödeme için iyzico 3D Secure; kart bilgisi sunucumuza hiç uğramıyor",
+     "detail": "Sonuç callback ile geliyor."
+    },
+    {
+     "k": "k11",
+     "type": "d",
+     "text": "Dosya yüklemeleri MinIO'da, presigned URL 5 dakika geçerli; dosya sunucu diskine yazılmıyor",
+     "detail": "Bucket herkese kapalı."
+    },
+    {
+     "k": "k12",
+     "type": "d",
+     "text": "Randevu iptali en geç 4 saat kala yapılabilir, sonrası sekreter onayı ister",
+     "detail": ""
+    },
+    {
+     "k": "k13",
+     "type": "d",
+     "text": "Loglarda hasta adı, telefon ve TC maskeleniyor, pino redact ayarı ile",
+     "detail": ""
+    },
+    {
+     "k": "k14",
+     "type": "d",
+     "text": "Bildirim işleri BullMQ kuyruğunda, API isteği içinde SMS gönderilmiyor; Netgsm yavaşlayınca ekran donuyordu",
+     "detail": "Başarısız işler üç kez yeniden denenir."
+    },
+    {
+     "k": "k15",
+     "type": "d",
+     "text": "Takvim bileşeni için FullCalendar seçildi, resource timeline ile doktor bazlı görünüm",
+     "detail": ""
+    },
+    {
+     "k": "k16",
+     "type": "d",
+     "text": "Kendi sunucumuzda Docker Compose ile deploy; hasta verisi yurt dışına çıkmasın diye bulut kullanılmıyor",
+     "detail": ""
+    },
+    {
+     "k": "k17",
+     "type": "d",
+     "text": "Raporlar canlı sorgu yerine gece yenilenen materialized view üzerinden, gün içi yavaşlamayı önlemek için",
+     "detail": ""
+    },
+    {
+     "k": "k18",
+     "type": "d",
+     "text": "Oturum için 15 dakikalık access token + httpOnly refresh token; ortak bilgisayarda 10 dakika idle logout",
+     "detail": ""
+    },
+    {
+     "k": "k19",
+     "type": "b",
+     "text": "Yaz saati kalan eski kayıtlar 1 saat kayıyordu: sabit +03:00 yerine Europe/Istanbul timezone kullanıldı",
+     "detail": "2016 öncesi içe aktarılan randevularda UTC+2 dönemi hesaba katılmıyordu."
+    },
+    {
+     "k": "k20",
+     "type": "b",
+     "text": "Aynı randevu için hastaya 2 SMS gitti: cron iki instance'ta çalışıyordu, BullMQ repeatable job'a taşındı",
+     "detail": "jobId randevu id'sinden üretiliyor."
+    },
+    {
+     "k": "k21",
+     "type": "b",
+     "text": "Netgsm 429 benzeri limit hatası toplu hatırlatmada: kuyrukta saniyede 10 limit ve retry backoff eklendi",
+     "detail": ""
+    },
+    {
+     "k": "k22",
+     "type": "b",
+     "text": "\"İpek\" araması \"ipek\" ile bulunmuyordu: toLowerCase yerine toLocaleLowerCase('tr-TR') ve unaccent",
+     "detail": "Aynı normalizasyon kayıt sırasında da uygulanıyor."
+    },
+    {
+     "k": "k23",
+     "type": "b",
+     "text": "TypeORM \"remaining connection slots are reserved\" hatası: her modül ayrı DataSource açıyordu, tek pool yapıldı",
+     "detail": "Pool boyutu artık 20."
+    },
+    {
+     "k": "k24",
+     "type": "b",
+     "text": "Telefondan yüklenen tahlil fotoğrafları yan görünüyordu: EXIF orientation uygulanmıyordu, sharp rotate() eklendi",
+     "detail": ""
+    },
+    {
+     "k": "k25",
+     "type": "b",
+     "text": "Sekreter Kaydet'e iki kez basınca çift hasta oluşuyordu: buton loading kilidi + telefon unique constraint",
+     "detail": ""
+    },
+    {
+     "k": "k26",
+     "type": "b",
+     "text": "Refresh token yarışı yüzünden rastgele çıkış: axios interceptor'da tek refresh promise paylaşılıyor",
+     "detail": ""
+    },
+    {
+     "k": "k27",
+     "type": "b",
+     "text": "Excel'e aktarılan hasta listesinde ş ve ğ bozuk çıkıyordu: CSV başına UTF-8 BOM eklendi",
+     "detail": ""
+    },
+    {
+     "k": "k28",
+     "type": "b",
+     "text": "Deploy sonrası beyaz ekran: eski index.html cache'lenmiş, nginx'te index.html için no-cache verildi",
+     "detail": "Hash'li asset dosyaları uzun süre cache'lenebilir."
+    },
+    {
+     "k": "k29",
+     "type": "b",
+     "text": "FullCalendar gece yarısını geçen nöbet randevusunu göstermiyordu: end tarihi ertesi güne alınmalı",
+     "detail": ""
+    },
+    {
+     "k": "k30",
+     "type": "b",
+     "text": "iyzico callback iki kez gelince fatura çift kesiliyordu: conversationId üzerinde unique index ile idempotent",
+     "detail": ""
+    },
+    {
+     "k": "k31",
+     "type": "b",
+     "text": "Doktor listesi 3 saniyede açılıyordu: N+1 sorgu, leftJoinAndSelect ile tek sorguya indirildi",
+     "detail": ""
+    },
+    {
+     "k": "k32",
+     "type": "b",
+     "text": "Sekreter ekranı gün boyu açık kalınca yavaşlıyordu: websocket listener'ları onUnmounted'da kaldırılmıyordu",
+     "detail": ""
+    },
+    {
+     "k": "k33",
+     "type": "f",
+     "text": "SMS şablonları sms_templates tablosunda, {hasta}, {doktor}, {saat} değişkenleri SmsRenderer ile doldurulur",
+     "detail": ""
+    },
+    {
+     "k": "k34",
+     "type": "f",
+     "text": "Randevu slot hesaplama mantığı src/scheduling/slot.service.ts içinde, testleri slot.spec.ts",
+     "detail": "İstisna günleri şablonu ezer."
+    },
+    {
+     "k": "k35",
+     "type": "f",
+     "text": "Veritabanı yedeği her gece 02:00'de pg_dump ile alınır, 30 gün tutulur, şifreli ikinci diske kopyalanır",
+     "detail": ""
+    },
+    {
+     "k": "k36",
+     "type": "f",
+     "text": "Lokal geliştirme: docker compose up -d, sonra pnpm dev; API 3000, Vue 5173 portunda",
+     "detail": ""
+    },
+    {
+     "k": "k37",
+     "type": "f",
+     "text": "Audit log audit_events tablosunda; hasta dosyasını kim açtı, ne zaman, hangi IP'den kaydediliyor",
+     "detail": "Bu tablodan kayıt silinmez."
+    },
+    {
+     "k": "k38",
+     "type": "f",
+     "text": "E-reçete entegrasyonu Medula SOAP servisi üzerinden, istemci kodu src/integrations/medula altında",
+     "detail": ""
+    },
+    {
+     "k": "k39",
+     "type": "f",
+     "text": "Test ortamında SMS_DRY_RUN=true ise mesaj gönderilmez, sadece loga yazılır",
+     "detail": "Staging ortamında da açık tutulmalı."
+    },
+    {
+     "k": "k40",
+     "type": "f",
+     "text": "Hasta portalı ayrı Vue uygulaması, apps/portal; telefon + SMS OTP ile giriş, OTP 3 dakika geçerli",
+     "detail": ""
+    },
+    {
+     "k": "k41",
+     "type": "f",
+     "text": "Fatura PDF'leri puppeteer ile HTML şablondan üretilir, şablon templates/invoice.hbs",
+     "detail": ""
+    },
+    {
+     "k": "k42",
+     "type": "f",
+     "text": "Swagger dokümanı /api/docs altında, production ortamında güvenlik için kapalı",
+     "detail": ""
+    },
+    {
+     "k": "k43",
+     "type": "f",
+     "text": "Migration komutu pnpm typeorm migration:run; synchronize her ortamda false",
+     "detail": ""
+    },
+    {
+     "k": "k44",
+     "type": "f",
+     "text": "Muayene notları examinations tablosunda jsonb, ICD-10 tanı kodları diagnosis_codes ile ilişkili",
+     "detail": ""
+    },
+    {
+     "k": "k45",
+     "type": "f",
+     "text": "Gelmeyen hasta durumu no_show; 3 kez no_show olan hasta online randevu alamaz",
+     "detail": "Sekreter engeli elle kaldırabilir."
+    },
+    {
+     "k": "k46",
+     "type": "f",
+     "text": "Sentry self-hosted kurulu, request body gönderimi KVKK yüzünden kapalı",
+     "detail": ""
+    },
+    {
+     "k": "k47",
+     "type": "f",
+     "text": "Sağlık kontrolü /health endpoint'i Postgres, Redis ve MinIO bağlantısını kontrol eder",
+     "detail": ""
+    },
+    {
+     "k": "k48",
+     "type": "f",
+     "text": "Vue i18n dosyaları src/locales/tr.json ve en.json; tarih formatı gg.aa.yyyy",
+     "detail": ""
+    },
+    {
+     "k": "k49",
+     "type": "t",
+     "text": "WhatsApp Business API ile hatırlatma seçeneği eklenecek, SMS maliyeti yüksek",
+     "detail": ""
+    },
+    {
+     "k": "k50",
+     "type": "t",
+     "text": "Bekleme listesi: iptal olan slot sıradaki hastaya otomatik teklif edilmeli",
+     "detail": ""
+    },
+    {
+     "k": "k51",
+     "type": "t",
+     "text": "Refresh token rotation ve çalınan token tespiti henüz yok",
+     "detail": ""
+    },
+    {
+     "k": "k52",
+     "type": "t",
+     "text": "Takvimde sürükle-bırak ile randevu taşıma yapılınca hastaya bilgilendirme gitmiyor",
+     "detail": "Sadece takvim güncelleniyor, bildirim işi kuyruğa eklenmiyor."
+    },
+    {
+     "k": "k53",
+     "type": "t",
+     "text": "Yedekten geri dönüş tatbikatı hiç yapılmadı, aylık otomatik restore testi kur",
+     "detail": ""
+    },
+    {
+     "k": "k54",
+     "type": "t",
+     "text": "Tablet görünümünde hasta formu taşıyor, responsive düzenleme gerekli",
+     "detail": ""
+    },
+    {
+     "k": "k55",
+     "type": "p",
+     "text": "Kod ve değişken adları İngilizce, kullanıcıya görünen metinler ve commit açıklamaları Türkçe",
+     "detail": ""
+    },
+    {
+     "k": "k56",
+     "type": "p",
+     "text": "Her yeni endpoint için DTO + class-validator zorunlu, any tipi kullanılmaz",
+     "detail": ""
+    },
+    {
+     "k": "k57",
+     "type": "p",
+     "text": "Gerçek hasta verisi lokale kopyalanmaz, test için faker ile üretilmiş seed kullanılır",
+     "detail": "KVKK ihlali sayılır."
+    },
+    {
+     "k": "k58",
+     "type": "p",
+     "text": "Migration dosyaları elle gözden geçirilmeden merge edilmez, DROP içerenler ayrıca onay ister",
+     "detail": "Önce yedek alındığından emin olunmalı."
+    },
+    {
+     "k": "k59",
+     "type": "p",
+     "text": "Vue tarafında Composition API ve script setup; Options API yazma",
+     "detail": ""
+    },
+    {
+     "k": "k60",
+     "type": "p",
+     "text": "Cuma öğleden sonra ve tatil öncesi production deploy yapılmaz",
+     "detail": ""
+    }
+   ],
+   "related": [
+    [
+     "k1",
+     "k34"
+    ],
+    [
+     "k2",
+     "k19"
+    ],
+    [
+     "k3",
+     "k21"
+    ],
+    [
+     "k6",
+     "k20"
+    ],
+    [
+     "k14",
+     "k21"
+    ],
+    [
+     "k6",
+     "k39"
+    ],
+    [
+     "k4",
+     "k13"
+    ],
+    [
+     "k10",
+     "k30"
+    ],
+    [
+     "k11",
+     "k24"
+    ],
+    [
+     "k18",
+     "k26"
+    ],
+    [
+     "k18",
+     "k51"
+    ],
+    [
+     "k26",
+     "k51"
+    ],
+    [
+     "k9",
+     "k34"
+    ],
+    [
+     "k1",
+     "k9"
+    ],
+    [
+     "k8",
+     "k37"
+    ],
+    [
+     "k45",
+     "k50"
+    ],
+    [
+     "k7",
+     "k37"
+    ],
+    [
+     "k29",
+     "k15"
+    ],
+    [
+     "k22",
+     "k4"
+    ],
+    [
+     "k52",
+     "k14"
+    ]
+   ]
+  },
+  "orbit": {
+   "notes": [
+    {
+     "k": "o1",
+     "type": "d",
+     "text": "Game built with Unity 2022 LTS and URP 2D, targeting 60 fps on 3GB RAM Android devices",
+     "detail": ""
+    },
+    {
+     "k": "o2",
+     "type": "d",
+     "text": "Levels stored as ScriptableObject plus JSON export, so designers can tweak without code changes",
+     "detail": "Editor menu has an export command."
+    },
+    {
+     "k": "o3",
+     "type": "d",
+     "text": "Kayıt sistemi PlayerPrefs yerine şifreli JSON dosyası; PlayerPrefs kolayca hileyle değiştiriliyordu",
+     "detail": "Dosya AES ile şifreleniyor ve her yazımda temp dosya + rename yapılıyor."
+    },
+    {
+     "k": "o4",
+     "type": "d",
+     "text": "Bulut kayıt için Firebase Firestore; çakışmada en yüksek level ve coin değil, en yeni timestamp kazanır",
+     "detail": ""
+    },
+    {
+     "k": "o5",
+     "type": "d",
+     "text": "Reklam için AppLovin MAX mediation; geçiş reklamı 3 levelda bir, ilk 10 levelda hiç yok",
+     "detail": "Rewarded ads are always optional."
+    },
+    {
+     "k": "o6",
+     "type": "d",
+     "text": "IAP receipts validated server-side in a Cloud Function before coins are granted, client is never trusted",
+     "detail": "Function also records the transaction id."
+    },
+    {
+     "k": "o7",
+     "type": "d",
+     "text": "Daily puzzle seed derived from UTC date, so every player worldwide gets the same board",
+     "detail": ""
+    },
+    {
+     "k": "o8",
+     "type": "d",
+     "text": "Ses yönetimi için FMOD değil Unity AudioMixer; lisans ve build boyutu yüzünden",
+     "detail": ""
+    },
+    {
+     "k": "o9",
+     "type": "d",
+     "text": "Addressables ile bölüm paketleri CDN'den indiriliyor, ilk kurulum boyutu 120 MB altında kalmalı",
+     "detail": "Catalog is updated without a store release."
+    },
+    {
+     "k": "o10",
+     "type": "d",
+     "text": "Hint system charges 50 coins and reveals one orbit path; first hint per level is free",
+     "detail": ""
+    },
+    {
+     "k": "o11",
+     "type": "d",
+     "text": "Object pooling for planets, particles and trail segments; no Instantiate during gameplay",
+     "detail": ""
+    },
+    {
+     "k": "o12",
+     "type": "d",
+     "text": "Analitik olayları Firebase Analytics'e snake_case isimle gider, parametre sayısı 10'u geçmez",
+     "detail": ""
+    },
+    {
+     "k": "o13",
+     "type": "d",
+     "text": "Can sistemi: 5 can, her 20 dakikada 1 yenilenir, cihaz saati yerine sunucu zamanı kullanılır",
+     "detail": "Oyuncular saati ileri alıp can dolduruyordu."
+    },
+    {
+     "k": "o14",
+     "type": "d",
+     "text": "Solver uses BFS over orbit rotations to verify every level is solvable in CI before release",
+     "detail": "A failing level blocks the pipeline."
+    },
+    {
+     "k": "o15",
+     "type": "d",
+     "text": "Tween için DOTween; coroutine ile elle animasyon yazmıyoruz",
+     "detail": ""
+    },
+    {
+     "k": "o16",
+     "type": "d",
+     "text": "Liderlik tablosu Game Center ve Google Play Games üzerinden, kendi sunucumuzu kurmuyoruz",
+     "detail": ""
+    },
+    {
+     "k": "o17",
+     "type": "d",
+     "text": "Push bildirimleri Firebase Cloud Messaging ile, izin istemi 3. levelı bitirince gösterilir",
+     "detail": ""
+    },
+    {
+     "k": "o18",
+     "type": "d",
+     "text": "Portrait only; safe area handled by SafeAreaFitter script on every root canvas",
+     "detail": ""
+    },
+    {
+     "k": "o19",
+     "type": "b",
+     "text": "Coins granted twice when purchase callback replayed after app restart: store transaction id and dedupe",
+     "detail": "Dedupe list is kept in the save file and Firestore."
+    },
+    {
+     "k": "o20",
+     "type": "b",
+     "text": "Günlük bulmaca gece yarısı yerine saat 03:00'te değişiyordu: UTC kararı doğru, UI geri sayımı yerel saati kullanıyordu",
+     "detail": ""
+    },
+    {
+     "k": "o21",
+     "type": "b",
+     "text": "Turkish locale devices crashed loading levels: ToUpper() turned 'i' into 'İ', use ToUpperInvariant",
+     "detail": "Level id lookup failed because keys are ASCII."
+    },
+    {
+     "k": "o22",
+     "type": "b",
+     "text": "iOS'ta reklam kapanınca ses geri gelmiyordu: OnApplicationPause sonrası AudioListener.pause sıfırlandı",
+     "detail": ""
+    },
+    {
+     "k": "o23",
+     "type": "b",
+     "text": "Memory climbed every level restart: static event subscriptions in BoardManager never unsubscribed",
+     "detail": "Unsubscribe in OnDestroy."
+    },
+    {
+     "k": "o24",
+     "type": "b",
+     "text": "Android 8 cihazlarda siyah ekran: Vulkan yerine OpenGLES3 öncelikli yapılınca düzeldi",
+     "detail": ""
+    },
+    {
+     "k": "o25",
+     "type": "b",
+     "text": "Oyuncular ilerlemesini kaybetti: uygulama kill edilirken yarım yazılan save dosyası, atomic rename eklendi",
+     "detail": "Bir önceki dosya yedek olarak tutuluyor."
+    },
+    {
+     "k": "o26",
+     "type": "b",
+     "text": "FCM bildirimi iki kez geliyordu: eski token'lar silinmiyordu, cihaz başına tek token tutuluyor",
+     "detail": ""
+    },
+    {
+     "k": "o27",
+     "type": "b",
+     "text": "Remote Config değişiklikleri 12 saat yansımıyordu: minimumFetchInterval cache'i, debug build'de 0 yapıldı",
+     "detail": ""
+    },
+    {
+     "k": "o28",
+     "type": "b",
+     "text": "Level editor saved float rotations like 89.99999, win check failed; snap to 15 degree steps",
+     "detail": ""
+    },
+    {
+     "k": "o29",
+     "type": "b",
+     "text": "Firestore bill spiked: leaderboard listener reattached on every scene load without detaching",
+     "detail": "Listener is now detached in OnDisable."
+    },
+    {
+     "k": "o30",
+     "type": "b",
+     "text": "Butona hızlı iki kez basınca iki popup açılıyor ve can iki kez düşüyordu: input 300 ms kilitlendi",
+     "detail": ""
+    },
+    {
+     "k": "o31",
+     "type": "b",
+     "text": "IL2CPP build stripped Newtonsoft types causing save load exception; added link.xml preserve entries",
+     "detail": "Only reproduces in release builds."
+    },
+    {
+     "k": "o32",
+     "type": "b",
+     "text": "Profil fotoğrafı yan dönüyordu: galeriden seçilen görselde EXIF rotation uygulanmıyordu",
+     "detail": ""
+    },
+    {
+     "k": "o33",
+     "type": "f",
+     "text": "Build pipeline runs on GitHub Actions with game-ci; Android AAB and iOS Xcode project as artifacts",
+     "detail": ""
+    },
+    {
+     "k": "o34",
+     "type": "f",
+     "text": "Keystore is not in the repo; CI restores it from an encrypted secret at build time",
+     "detail": ""
+    },
+    {
+     "k": "o35",
+     "type": "f",
+     "text": "Level JSON dosyaları Assets/Levels/ altında, adlandırma world_level formatında, örnek 03_012.json",
+     "detail": "Dünya numarası iki, level numarası üç haneli."
+    },
+    {
+     "k": "o36",
+     "type": "f",
+     "text": "Win condition is evaluated in BoardManager.CheckSolved() after every rotation animation completes",
+     "detail": ""
+    },
+    {
+     "k": "o37",
+     "type": "f",
+     "text": "Remote Config içindeki anahtarlar: ad_interval, hint_cost, daily_reward, min_supported_version",
+     "detail": ""
+    },
+    {
+     "k": "o38",
+     "type": "f",
+     "text": "Zorunlu güncelleme popup'ı min_supported_version altındaki eski sürümlerde oyun açılışında gösterilir",
+     "detail": ""
+    },
+    {
+     "k": "o39",
+     "type": "f",
+     "text": "Haptics go through HapticService wrapper; disabled automatically when battery saver is on",
+     "detail": ""
+    },
+    {
+     "k": "o40",
+     "type": "f",
+     "text": "Tutorial steps defined in TutorialSequence asset, completion flag saved per step",
+     "detail": ""
+    },
+    {
+     "k": "o41",
+     "type": "f",
+     "text": "Cloud Functions kodu functions/ klasöründe TypeScript, firebase deploy --only functions ile yayınlanır",
+     "detail": ""
+    },
+    {
+     "k": "o42",
+     "type": "f",
+     "text": "Lokalizasyon Unity Localization paketi ile, diller: tr, en, de, pt-BR",
+     "detail": ""
+    },
+    {
+     "k": "o43",
+     "type": "f",
+     "text": "Play Mode testleri Tests/PlayMode altında, solver testleri EditMode'da çalışır",
+     "detail": ""
+    },
+    {
+     "k": "o44",
+     "type": "f",
+     "text": "Crash raporları Crashlytics'te, iOS dSYM yüklemesi CI'ın son adımında",
+     "detail": ""
+    },
+    {
+     "k": "o45",
+     "type": "f",
+     "text": "Sprite atlases grouped per world in Assets/Art/Atlases to keep draw calls under 40",
+     "detail": ""
+    },
+    {
+     "k": "o46",
+     "type": "f",
+     "text": "Coin bakiyesi Wallet.cs üzerinden değişir, her işlem sebep koduyla loglanır",
+     "detail": "Doğrudan bakiye alanına yazmak yasak."
+    },
+    {
+     "k": "o47",
+     "type": "f",
+     "text": "GDPR and ATT consent flow runs in Boot scene before ad SDK initialization",
+     "detail": ""
+    },
+    {
+     "k": "o48",
+     "type": "f",
+     "text": "Versiyon numarası ProjectSettings'te, build number CI run numarasından üretiliyor",
+     "detail": ""
+    },
+    {
+     "k": "o49",
+     "type": "t",
+     "text": "Add colorblind mode with shape markers on planets, several reviews asked for it",
+     "detail": ""
+    },
+    {
+     "k": "o50",
+     "type": "t",
+     "text": "Undo butonu eklenecek; hamle geçmişi stack olarak tutulacak, reklamla ödüllendirilebilir",
+     "detail": "Ücretsiz hak sayısı Remote Config'ten gelecek."
+    },
+    {
+     "k": "o51",
+     "type": "t",
+     "text": "Reduce APK size: compress audio to Vorbis quality 60 and crunch textures",
+     "detail": ""
+    },
+    {
+     "k": "o52",
+     "type": "t",
+     "text": "iPad layout stretches board; needs max aspect ratio clamp",
+     "detail": ""
+    },
+    {
+     "k": "o53",
+     "type": "t",
+     "text": "Offline modda satın alma denemesi sessizce başarısız oluyor, kullanıcıya mesaj göster",
+     "detail": ""
+    },
+    {
+     "k": "o54",
+     "type": "t",
+     "text": "Weekly tournament mode: design doc needed, depends on server time and anti-cheat",
+     "detail": ""
+    },
+    {
+     "k": "o55",
+     "type": "p",
+     "text": "Commit mesajları İngilizce, branch isimleri feature/ veya fix/ ile başlar",
+     "detail": ""
+    },
+    {
+     "k": "o56",
+     "type": "p",
+     "text": "Do not edit .unity or .prefab files by hand in text; change them through the editor",
+     "detail": "Manual edits break object references."
+    },
+    {
+     "k": "o57",
+     "type": "p",
+     "text": "Update() içinde LINQ ve string birleştirme yok, GC allocation istemiyoruz",
+     "detail": ""
+    },
+    {
+     "k": "o58",
+     "type": "p",
+     "text": "New MonoBehaviour fields are private with SerializeField, never public",
+     "detail": ""
+    },
+    {
+     "k": "o59",
+     "type": "p",
+     "text": "Her release öncesi en az bir düşük seviye Android cihazda elle test yapılır",
+     "detail": "Test cihazı 3GB RAM'li bir Android."
+    },
+    {
+     "k": "o60",
+     "type": "p",
+     "text": "Tasarım değerleri koda gömülmez, Remote Config veya ScriptableObject'ten okunur",
+     "detail": ""
+    }
+   ],
+   "related": [
+    [
+     "o6",
+     "o19"
+    ],
+    [
+     "o6",
+     "o46"
+    ],
+    [
+     "o4",
+     "o25"
+    ],
+    [
+     "o3",
+     "o25"
+    ],
+    [
+     "o3",
+     "o31"
+    ],
+    [
+     "o7",
+     "o20"
+    ],
+    [
+     "o13",
+     "o54"
+    ],
+    [
+     "o5",
+     "o22"
+    ],
+    [
+     "o5",
+     "o47"
+    ],
+    [
+     "o17",
+     "o26"
+    ],
+    [
+     "o9",
+     "o51"
+    ],
+    [
+     "o2",
+     "o35"
+    ],
+    [
+     "o14",
+     "o28"
+    ],
+    [
+     "o14",
+     "o36"
+    ],
+    [
+     "o29",
+     "o16"
+    ],
+    [
+     "o23",
+     "o11"
+    ],
+    [
+     "o36",
+     "o28"
+    ],
+    [
+     "o21",
+     "o35"
+    ],
+    [
+     "o27",
+     "o37"
+    ],
+    [
+     "o13",
+     "o7"
+    ]
+   ]
+  }
+ },
+ "queries": [
+  {
+   "project": "shop",
+   "q": "Stripe webhook signature",
+   "want": [
+    "s33"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "shop",
+   "q": "Prisma pool timeout",
+   "want": [
+    "s22"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "shop",
+   "q": "guest cart Redis TTL",
+   "want": [
+    "s5"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "shop",
+   "q": "EXIF orientation sharp",
+   "want": [
+    "s23"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "shop",
+   "q": "coupons non-stackable",
+   "want": [
+    "s16"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "shop",
+   "q": "keyset pagination orders",
+   "want": [
+    "s51"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "shop",
+   "q": "reserving stock at checkout",
+   "want": [
+    "s10"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "shop",
+   "q": "refunding orders admin",
+   "want": [
+    "s12",
+    "s50"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "shop",
+   "q": "migration edited after applying",
+   "want": [
+    "s58"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "shop",
+   "q": "cached tax calculations",
+   "want": [
+    "s9"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "shop",
+   "q": "rounding discounts",
+   "want": [
+    "s24"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "shop",
+   "q": "paginated order listing",
+   "want": [
+    "s51"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "shop",
+   "q": "sold more than inventory",
+   "want": [
+    "s20"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "shop",
+   "q": "charged customer twice",
+   "want": [
+    "s26"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "shop",
+   "q": "slow listing page queries",
+   "want": [
+    "s30"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "shop",
+   "q": "spreadsheet export weird characters",
+   "want": [
+    "s31"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "shop",
+   "q": "forced sign out bug",
+   "want": [
+    "s29"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "shop",
+   "q": "mail provider throttling",
+   "want": [
+    "s27"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "shop",
+   "q": "package manager rule",
+   "want": [
+    "s55"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "shop",
+   "q": "ödeme sağlayıcı kararı",
+   "want": [
+    "s1"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "shop",
+   "q": "para birimi nasıl saklanıyor",
+   "want": [
+    "s3"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "shop",
+   "q": "ürün fotoğrafları yan duruyor",
+   "want": [
+    "s23"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "shop",
+   "q": "tekrarlanan sipariş webhook",
+   "want": [
+    "s19"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "shop",
+   "q": "kargo ücreti hesaplama",
+   "want": [
+    "s14"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "shop",
+   "q": "terk edilmiş sepet maili",
+   "want": [
+    "s42"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "shop",
+   "q": "strpe idempotency key",
+   "want": [
+    "s26"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "shop",
+   "q": "cloudfont stale prices",
+   "want": [
+    "s25"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "shop",
+   "q": "playwrite e2e setup",
+   "want": [
+    "s40"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "shop",
+   "q": "invocie pdf generation",
+   "want": [
+    "s43"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "shop",
+   "q": "sesion cookie vs jwt",
+   "want": [
+    "s8"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "klinik",
+   "q": "exclusion constraint randevu çakışması",
+   "want": [
+    "k1"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "klinik",
+   "q": "TC kimlik şifreli",
+   "want": [
+    "k4"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "klinik",
+   "q": "Netgsm SMS sağlayıcı",
+   "want": [
+    "k3"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "klinik",
+   "q": "materialized view raporlar",
+   "want": [
+    "k17"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "klinik",
+   "q": "presigned URL MinIO",
+   "want": [
+    "k11"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "klinik",
+   "q": "pg_dump gece yedeği",
+   "want": [
+    "k35"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "klinik",
+   "q": "randevuları iptal etme süresi",
+   "want": [
+    "k12"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "klinik",
+   "q": "hastaların silinmesi",
+   "want": [
+    "k7"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "klinik",
+   "q": "yedeklerden geri dönülmesi",
+   "want": [
+    "k53",
+    "k35"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "klinik",
+   "q": "loglanan telefonların maskelenmesi",
+   "want": [
+    "k13"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "klinik",
+   "q": "gelmeyen hastaların engellenmesi",
+   "want": [
+    "k45"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "klinik",
+   "q": "hatırlatmaların gönderildiği saatler",
+   "want": [
+    "k6"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "klinik",
+   "q": "kişisel bilgileri loglarda gizleme",
+   "want": [
+    "k13"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "klinik",
+   "q": "mükerrer mesaj hastaya",
+   "want": [
+    "k20"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "klinik",
+   "q": "arşivleme yerine kalıcı silme yok",
+   "want": [
+    "k7"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "klinik",
+   "q": "kimin dosyayı görüntülediği kaydı",
+   "want": [
+    "k37"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "klinik",
+   "q": "kullanıcı yetkileri sekreter",
+   "want": [
+    "k8"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "klinik",
+   "q": "canlıya alma yasak günü",
+   "want": [
+    "k60"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "klinik",
+   "q": "yinelenen ödeme bildirimi fatura",
+   "want": [
+    "k30"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "klinik",
+   "q": "double booking prevention",
+   "want": [
+    "k1"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "klinik",
+   "q": "daylight saving appointment shift",
+   "want": [
+    "k19"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "klinik",
+   "q": "photo upload rotated",
+   "want": [
+    "k24"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "klinik",
+   "q": "patient search Turkish characters",
+   "want": [
+    "k22"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "klinik",
+   "q": "database connection limit error",
+   "want": [
+    "k23"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "klinik",
+   "q": "blank screen after release",
+   "want": [
+    "k28"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "klinik",
+   "q": "randevu cakismasi",
+   "want": [
+    "k1"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "klinik",
+   "q": "hatirlatma sms saatleri",
+   "want": [
+    "k6"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "klinik",
+   "q": "refrsh token yarisi",
+   "want": [
+    "k26"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "klinik",
+   "q": "fullcalender gece nobeti",
+   "want": [
+    "k29"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "klinik",
+   "q": "iyzco 3d secure",
+   "want": [
+    "k10"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "orbit",
+   "q": "PlayerPrefs şifreli JSON",
+   "want": [
+    "o3"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "orbit",
+   "q": "AppLovin MAX interstitial frequency",
+   "want": [
+    "o5"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "orbit",
+   "q": "daily puzzle UTC seed",
+   "want": [
+    "o7"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "orbit",
+   "q": "link.xml IL2CPP Newtonsoft",
+   "want": [
+    "o31"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "orbit",
+   "q": "object pooling planets",
+   "want": [
+    "o11"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "orbit",
+   "q": "min_supported_version popup",
+   "want": [
+    "o38"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "orbit",
+   "q": "unsubscribing static events",
+   "want": [
+    "o23"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "orbit",
+   "q": "kaydedilen ilerlemenin kaybolması",
+   "want": [
+    "o25",
+    "o3"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "orbit",
+   "q": "granting purchased coins",
+   "want": [
+    "o6",
+    "o19"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "orbit",
+   "q": "canların yenilenmesi",
+   "want": [
+    "o13"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "orbit",
+   "q": "reklamların kapanınca sesin kesilmesi",
+   "want": [
+    "o22"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "orbit",
+   "q": "snapped rotation values",
+   "want": [
+    "o28"
+   ],
+   "kind": "inflected"
+  },
+  {
+   "project": "orbit",
+   "q": "cheating by changing device clock",
+   "want": [
+    "o13"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "orbit",
+   "q": "duplicate notifications",
+   "want": [
+    "o26"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "orbit",
+   "q": "verify levels are winnable",
+   "want": [
+    "o14"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "orbit",
+   "q": "RAM leak on retry",
+   "want": [
+    "o23"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "orbit",
+   "q": "uygulama boyutunu küçültme",
+   "want": [
+    "o51"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "orbit",
+   "q": "renk körü erişilebilirlik",
+   "want": [
+    "o49"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "orbit",
+   "q": "in-app purchase sunucu doğrulaması",
+   "want": [
+    "o6"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "orbit",
+   "q": "Türkçe telefonda level yükleme çökmesi",
+   "want": [
+    "o21"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "orbit",
+   "q": "save file corrupted on kill",
+   "want": [
+    "o25"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "orbit",
+   "q": "ads muted audio after closing",
+   "want": [
+    "o22"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "orbit",
+   "q": "geri alma özelliği",
+   "want": [
+    "o50"
+   ],
+   "kind": "synonym"
+  },
+  {
+   "project": "orbit",
+   "q": "black screen old Android",
+   "want": [
+    "o24"
+   ],
+   "kind": "cross"
+  },
+  {
+   "project": "orbit",
+   "q": "bulut kayıt çakışma",
+   "want": [
+    "o4"
+   ],
+   "kind": "same"
+  },
+  {
+   "project": "orbit",
+   "q": "firestor bill spike",
+   "want": [
+    "o29"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "orbit",
+   "q": "addresables cdn download",
+   "want": [
+    "o9"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "orbit",
+   "q": "gunluk bulmaca saat kaymasi",
+   "want": [
+    "o20"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "orbit",
+   "q": "dotwen animation",
+   "want": [
+    "o15"
+   ],
+   "kind": "typo"
+  },
+  {
+   "project": "orbit",
+   "q": "crashlitics dsym upload",
+   "want": [
+    "o44"
+   ],
+   "kind": "typo"
+  }
+ ],
+ "no_answer": [
+  {
+   "project": "shop",
+   "q": "gift card redemption"
+  },
+  {
+   "project": "shop",
+   "q": "product reviews moderation"
+  },
+  {
+   "project": "shop",
+   "q": "two-factor authentication setup"
+  },
+  {
+   "project": "shop",
+   "q": "wishlist sharing"
+  },
+  {
+   "project": "shop",
+   "q": "PayPal integration"
+  },
+  {
+   "project": "shop",
+   "q": "subscription recurring billing"
+  },
+  {
+   "project": "shop",
+   "q": "live chat support widget"
+  },
+  {
+   "project": "klinik",
+   "q": "sigorta provizyon entegrasyonu"
+  },
+  {
+   "project": "klinik",
+   "q": "video görüşme ile online muayene"
+  },
+  {
+   "project": "klinik",
+   "q": "stok takibi ilaç malzeme"
+  },
+  {
+   "project": "klinik",
+   "q": "hasta memnuniyet anketi"
+  },
+  {
+   "project": "klinik",
+   "q": "çoklu şube desteği"
+  },
+  {
+   "project": "klinik",
+   "q": "e-nabız veri aktarımı"
+  },
+  {
+   "project": "klinik",
+   "q": "doktor hakediş prim hesabı"
+  },
+  {
+   "project": "orbit",
+   "q": "multiplayer matchmaking"
+  },
+  {
+   "project": "orbit",
+   "q": "season pass rewards"
+  },
+  {
+   "project": "orbit",
+   "q": "oyun içi sohbet"
+  },
+  {
+   "project": "orbit",
+   "q": "gamepad controller support"
+  },
+  {
+   "project": "orbit",
+   "q": "referral davet kodu"
+  },
+  {
+   "project": "orbit",
+   "q": "Apple Watch companion"
+  }
+ ],
+ "prompts": [
+  {
+   "project": "shop",
+   "text": "add a new webhook event handler for charge.dispute.created from stripe",
+   "want": [
+    "s33",
+    "s19"
+   ]
+  },
+  {
+   "project": "shop",
+   "text": "we need a new report in admin that groups revenue per day, can you build it",
+   "want": [
+    "s21"
+   ]
+  },
+  {
+   "project": "shop",
+   "text": "add a column to drop the old legacy_sku field from products",
+   "want": [
+    "s15",
+    "s58"
+   ]
+  },
+  {
+   "project": "shop",
+   "text": "the last pair of sneakers got sold to two people again??",
+   "want": [
+    "s20"
+   ]
+  },
+  {
+   "project": "shop",
+   "text": "install date-fns for me pls",
+   "want": [
+    "s55"
+   ]
+  },
+  {
+   "project": "shop",
+   "text": "users upload vertical pictures and they show up rotated",
+   "want": [
+    "s23"
+   ]
+  },
+  {
+   "project": "shop",
+   "text": "run the e2e tests, they fail with ECONNREFUSED on my machine",
+   "want": [
+    "s40"
+   ]
+  },
+  {
+   "project": "shop",
+   "text": "price was updated in admin but the storefront still shows the old one",
+   "want": [
+    "s11",
+    "s25"
+   ]
+  },
+  {
+   "project": "shop",
+   "text": "export of customers to excel looks broken for german names",
+   "want": [
+    "s31"
+   ]
+  },
+  {
+   "project": "shop",
+   "text": "prod is throwing P2024 again during the sale",
+   "want": [
+    "s22"
+   ]
+  },
+  {
+   "project": "shop",
+   "text": "write a unit test for this function",
+   "want": []
+  },
+  {
+   "project": "shop",
+   "text": "rename this variable to something more readable",
+   "want": []
+  },
+  {
+   "project": "shop",
+   "text": "thanks, that works, commit it",
+   "want": []
+  },
+  {
+   "project": "shop",
+   "text": "what does this regex do?",
+   "want": []
+  },
+  {
+   "project": "shop",
+   "text": "can you format the file with prettier",
+   "want": []
+  },
+  {
+   "project": "shop",
+   "text": "this type error says property 'id' does not exist on never, help",
+   "want": []
+  },
+  {
+   "project": "shop",
+   "text": "make the footer links open in a new tab",
+   "want": []
+  },
+  {
+   "project": "shop",
+   "text": "looks good to me, please continue",
+   "want": []
+  },
+  {
+   "project": "shop",
+   "text": "why is git telling me I have detached HEAD",
+   "want": []
+  },
+  {
+   "project": "shop",
+   "text": "center this div vertically inside the card",
+   "want": []
+  },
+  {
+   "project": "klinik",
+   "text": "hastalar hatırlatma mesajını iki kere almış yine, bi bak",
+   "want": [
+    "k20"
+   ]
+  },
+  {
+   "project": "klinik",
+   "text": "toplu duyuru sms'i atacağız 5000 kişiye, nasıl yapalım",
+   "want": [
+    "k21",
+    "k3"
+   ]
+  },
+  {
+   "project": "klinik",
+   "text": "sekreterin muayene notlarını görebileceği yeni bir ekran ekle",
+   "want": [
+    "k8"
+   ]
+  },
+  {
+   "project": "klinik",
+   "text": "lokalde test ederken gerçek sms gitmesin istiyorum",
+   "want": [
+    "k39"
+   ]
+  },
+  {
+   "project": "klinik",
+   "text": "prod db'yi lokale çekip bug'ı orada deneyelim",
+   "want": [
+    "k57"
+   ]
+  },
+  {
+   "project": "klinik",
+   "text": "iyzico'dan aynı ödeme iki defa bildirilmiş, faturaya bak",
+   "want": [
+    "k30"
+   ]
+  },
+  {
+   "project": "klinik",
+   "text": "deploy ettim herkes beyaz ekran görüyor acil",
+   "want": [
+    "k28"
+   ]
+  },
+  {
+   "project": "klinik",
+   "text": "takvimde gece 23:00 - 01:00 nöbet randevusu görünmüyor",
+   "want": [
+    "k29"
+   ]
+  },
+  {
+   "project": "klinik",
+   "text": "excel çıktısında türkçe karakterler saçma sapan görünüyor",
+   "want": [
+    "k27"
+   ]
+  },
+  {
+   "project": "klinik",
+   "text": "hasta portalında otp süresi çok kısa diyorlar, nerede ayarlanıyor",
+   "want": [
+    "k40"
+   ]
+  },
+  {
+   "project": "klinik",
+   "text": "bu fonksiyon için birim testini yaz",
+   "want": []
+  },
+  {
+   "project": "klinik",
+   "text": "teşekkürler, eline sağlık, bunu commitle",
+   "want": []
+  },
+  {
+   "project": "klinik",
+   "text": "bu regex ne yapıyor anlatır mısın",
+   "want": []
+  },
+  {
+   "project": "klinik",
+   "text": "bu dosyayı prettier ile formatla",
+   "want": []
+  },
+  {
+   "project": "klinik",
+   "text": "header'daki logoyu biraz daha büyüt",
+   "want": []
+  },
+  {
+   "project": "klinik",
+   "text": "bu kodu daha okunur hale getir",
+   "want": []
+  },
+  {
+   "project": "klinik",
+   "text": "son yaptığın değişikliği geri al",
+   "want": []
+  },
+  {
+   "project": "klinik",
+   "text": "git rebase sırasında conflict çıktı ne yapmalıyım",
+   "want": []
+  },
+  {
+   "project": "klinik",
+   "text": "ortalıkta kalan console.log satırlarını temizle",
+   "want": []
+  },
+  {
+   "project": "klinik",
+   "text": "bu if else zincirini switch yap",
+   "want": []
+  },
+  {
+   "project": "orbit",
+   "text": "saati ileri alarak can dolduruyorlarmış yine, kontrol et",
+   "want": [
+    "o13"
+   ]
+  },
+  {
+   "project": "orbit",
+   "text": "new interstitial after every level please, we need revenue",
+   "want": [
+    "o5"
+   ]
+  },
+  {
+   "project": "orbit",
+   "text": "the game crashes on my friend's phone which is set to Turkish",
+   "want": [
+    "o21"
+   ]
+  },
+  {
+   "project": "orbit",
+   "text": "daily puzzle countdown shows the wrong time for players in Istanbul",
+   "want": [
+    "o20",
+    "o7"
+   ]
+  },
+  {
+   "project": "orbit",
+   "text": "yeni bir bölüm paketi ekleyeceğiz, boyutu büyük olacak nereye koyalım",
+   "want": [
+    "o9"
+   ]
+  },
+  {
+   "project": "orbit",
+   "text": "i want to tweak the victory popup prefab, just edit the yaml",
+   "want": [
+    "o56"
+   ]
+  },
+  {
+   "project": "orbit",
+   "text": "ipad'de tahta çok yayılıyor bunu düzelt",
+   "want": [
+    "o52"
+   ]
+  },
+  {
+   "project": "orbit",
+   "text": "leaderboard'u her sahne açılışında dinlemeye gerek var mı, fatura yüksek geldi",
+   "want": [
+    "o29"
+   ]
+  },
+  {
+   "project": "orbit",
+   "text": "some levels can't be completed, can we check them automatically?",
+   "want": [
+    "o14"
+   ]
+  },
+  {
+   "project": "orbit",
+   "text": "remote config'te değeri değiştirdim ama oyunda görünmüyor",
+   "want": [
+    "o27"
+   ]
+  },
+  {
+   "project": "orbit",
+   "text": "bu fonksiyon için birim testini yaz",
+   "want": []
+  },
+  {
+   "project": "orbit",
+   "text": "rename this class to PlanetController",
+   "want": []
+  },
+  {
+   "project": "orbit",
+   "text": "teşekkürler, bunu böyle commit at",
+   "want": []
+  },
+  {
+   "project": "orbit",
+   "text": "what's the difference between struct and class in C#",
+   "want": []
+  },
+  {
+   "project": "orbit",
+   "text": "tamam bu iyi, devam et",
+   "want": []
+  },
+  {
+   "project": "orbit",
+   "text": "ana menüdeki logoyu biraz yukarı al",
+   "want": []
+  },
+  {
+   "project": "orbit",
+   "text": "add a credits screen with team names",
+   "want": []
+  },
+  {
+   "project": "orbit",
+   "text": "git stash nasıl geri alınır",
+   "want": []
+  },
+  {
+   "project": "orbit",
+   "text": "fix the indentation in this block",
+   "want": []
+  },
+  {
+   "project": "orbit",
+   "text": "bu kod bloğunu açıklar mısın",
+   "want": []
+  }
+ ],
+ "cross": [
+  {
+   "from": "shop",
+   "q": "same stripe event processed again creates two records",
+   "want": [
+    [
+     "klinik",
+     "k30"
+    ],
+    [
+     "orbit",
+     "o19"
+    ]
+   ]
+  },
+  {
+   "from": "klinik",
+   "q": "fotoğraf yükleyince yan dönüyor",
+   "want": [
+    [
+     "shop",
+     "s23"
+    ],
+    [
+     "orbit",
+     "o32"
+    ]
+   ]
+  },
+  {
+   "from": "orbit",
+   "q": "oyuncu verisi CSV Excel'de bozuk karakterler",
+   "want": [
+    [
+     "klinik",
+     "k27"
+    ],
+    [
+     "shop",
+     "s31"
+    ]
+   ]
+  },
+  {
+   "from": "klinik",
+   "q": "SMS sağlayıcı rate limit toplu gönderim",
+   "want": [
+    [
+     "shop",
+     "s27"
+    ]
+   ]
+  },
+  {
+   "from": "shop",
+   "q": "users randomly logged out parallel token refresh",
+   "want": [
+    [
+     "klinik",
+     "k26"
+    ]
+   ]
+  },
+  {
+   "from": "orbit",
+   "q": "Türkçe I harfi büyük küçük dönüşümü bug",
+   "want": [
+    [
+     "klinik",
+     "k22"
+    ]
+   ]
+  },
+  {
+   "from": "shop",
+   "q": "double submit creates two records",
+   "want": [
+    [
+     "klinik",
+     "k25"
+    ],
+    [
+     "orbit",
+     "o30"
+    ]
+   ]
+  },
+  {
+   "from": "klinik",
+   "q": "listener temizlenmiyor bellek şişiyor",
+   "want": [
+    [
+     "shop",
+     "s28"
+    ],
+    [
+     "orbit",
+     "o23"
+    ]
+   ]
+  },
+  {
+   "from": "orbit",
+   "q": "cached old config not updating after release",
+   "want": [
+    [
+     "shop",
+     "s25"
+    ],
+    [
+     "klinik",
+     "k28"
+    ]
+   ]
+  },
+  {
+   "from": "klinik",
+   "q": "son slot iki kişiye verildi race condition",
+   "want": [
+    [
+     "shop",
+     "s20"
+    ]
+   ]
+  },
+  {
+   "from": "shop",
+   "q": "report day boundaries off because of timezone",
+   "want": [
+    [
+     "orbit",
+     "o20"
+    ],
+    [
+     "klinik",
+     "k19"
+    ]
+   ]
+  },
+  {
+   "from": "orbit",
+   "q": "aynı push bildirimi iki kez gitti",
+   "want": [
+    [
+     "klinik",
+     "k20"
+    ]
+   ]
+  },
+  {
+   "from": "klinik",
+   "q": "liste sayfası N+1 yüzünden yavaş",
+   "want": [
+    [
+     "shop",
+     "s30"
+    ]
+   ]
+  },
+  {
+   "from": "shop",
+   "q": "too many database connections under load",
+   "want": [
+    [
+     "klinik",
+     "k23"
+    ]
+   ]
+  },
+  {
+   "from": "orbit",
+   "q": "refresh token yarışı oyuncu sürekli çıkış yapıyor",
+   "want": [
+    [
+     "klinik",
+     "k26"
+    ],
+    [
+     "shop",
+     "s29"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>brain</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #f6f6f4; --surface: #ffffff; --ink: #191919; --soft: #666666; --line: #e3e3df; --edge: #c9c9c3; --hover: #f0f0ec;
+  --d: #257de0; --b: #f47230; --f: #00b894; --n: #8a8a85;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --page: #121212; --surface: #191919; --ink: #efefef; --soft: #9c9c9c; --line: #2c2c2c; --edge: #444444; --hover: #222222;
+    --d: #338ced; --b: #e76624; --f: #00a888; --n: #8f8f8f; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 360px; background: var(--page); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--surface); }
+h1 { margin: 0; font-size: 18px; font-weight: 650; }
+#now { color: var(--soft); flex: 1 1 260px; min-width: 0; }
+#now b { color: var(--ink); font-weight: 600; }
+#map { position: relative; min-width: 0; min-height: 0; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+canvas.over { cursor: pointer; }
+aside { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--surface); }
+.tools { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--page); color: inherit; font: inherit; }
+input:focus-visible, button:focus-visible { outline: 2px solid var(--d); outline-offset: 1px; }
+.kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.kinds button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 5px; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; }
+.kinds button[aria-pressed="false"] { color: var(--soft); opacity: .55; }
+i.dot { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--n); color: var(--ink); font: 600 11px/1 ui-monospace, monospace; font-style: normal; }
+i.d { background: var(--d); border-color: var(--d); color: #fff; } i.b { background: var(--b); border-color: var(--b); color: #191919; } i.f { background: var(--f); border-color: var(--f); color: #191919; }
+#list { flex: 1; min-height: 0; margin: 0; padding: 6px; overflow: auto; list-style: none; }
+#list > li > button { display: flex; gap: 9px; width: 100%; padding: 8px 10px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#list > li > button:hover { background: var(--hover); }
+#list > li[aria-current="true"] { background: var(--hover); border-radius: 7px; }
+.id { color: var(--soft); font: 12px/1.75 ui-monospace, monospace; flex: none; min-width: 22px; text-align: right; }
+.text { min-width: 0; overflow-wrap: anywhere; }
+.more { padding: 0 12px 12px 62px; color: var(--soft); overflow-wrap: anywhere; }
+.more p { margin: 0 0 6px; white-space: pre-wrap; }
+.more button { display: block; padding: 2px 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; cursor: pointer; }
+.none { padding: 24px 16px; color: var(--soft); }
+@media (max-width: 760px) { body { grid-template: auto 44vh minmax(0, 1fr) / minmax(0, 1fr); } aside { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header><h1 id="name"></h1><div id="now"></div></header>
+<div id="map"><canvas aria-hidden="true"></canvas></div>
+<aside><div class="tools"><input id="q" type="search"><div class="kinds"></div></div><ul id="list"></ul></aside>
+<script>
+const DATA = /*DATA*/null
+const TR = navigator.language.startsWith('tr')
+const T = TR
+  ? { d: 'Karar', b: 'Hata', f: 'Bilgi', t: 'Yapılacak', p: 'Tercih', find: 'Notlarda ara', none: 'Uyan not yok', now: 'Şu an', notes: 'not', linked: 'Bağlantılar' }
+  : { d: 'Decision', b: 'Bug', f: 'Fact', t: 'Todo', p: 'Preference', find: 'Search notes', none: 'No matching notes', now: 'Now', notes: 'notes', linked: 'Linked to' }
+document.documentElement.lang = TR ? 'tr' : 'en'
+const $ = s => document.querySelector(s)
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
+const fold = s => s.toLowerCase().replace(/ı/g, 'i').normalize('NFKD').replace(/\p{M}/gu, '')
+
+document.title = `${DATA.name} · brain`
+$('#name').textContent = `${DATA.name}, ${DATA.notes.length} ${T.notes}`
+if (DATA.now) $('#now').append(el('b', { textContent: `${T.now}: ` }), DATA.now)
+$('#q').placeholder = T.find
+$('#q').setAttribute('aria-label', T.find)
+
+const byId = new Map(DATA.notes.map(n => [n.id, n]))
+const edges = []
+for (const n of DATA.notes) { n.near = n.near || new Set(); for (const l of n.links) { const m = byId.get(l); if (m && m !== n && !n.near.has(m)) { m.near = m.near || new Set(); n.near.add(m); m.near.add(n); edges.push([n, m]) } } }
+const off = new Set()
+let chosen = null
+let hovered = null
+const shown = n => !off.has(n.type) && (!query || fold(`${n.text} ${n.detail.join(' ')}`).includes(query))
+let query = ''
+
+for (const k of 'dbftp') {
+  const count = DATA.notes.filter(n => n.type === k).length
+  if (!count) continue
+  const b = el('button', { type: 'button' }, el('i', { className: `dot ${k}`, textContent: k }), `${T[k]} ${count}`)
+  b.setAttribute('aria-pressed', 'true')
+  b.onclick = () => { off.has(k) ? off.delete(k) : off.add(k); b.setAttribute('aria-pressed', String(!off.has(k))); render() }
+  $('.kinds').append(b)
+}
+$('#q').oninput = e => { query = fold(e.target.value.trim()); render() }
+
+function choose(n, scroll) { chosen = chosen === n ? null : n; render(); if (scroll && chosen) document.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' }) }
+function render() {
+  const list = $('#list')
+  list.textContent = ''
+  const rows = DATA.notes.filter(n => shown(n) || n === chosen).sort((a, b) => (b.pin - a.pin) || b.id - a.id)
+  if (!rows.length) list.append(el('li', { className: 'none', textContent: T.none }))
+  for (const n of rows) {
+    const b = el('button', { type: 'button' }, el('span', { className: 'id', textContent: n.id }), el('i', { className: `dot ${n.type}`, textContent: n.type, title: T[n.type] }), el('span', { className: 'text', textContent: n.text }))
+    b.onclick = () => choose(n)
+    const li = el('li', {}, b)
+    b.setAttribute('aria-expanded', String(n === chosen))
+    if (n === chosen) {
+      li.setAttribute('aria-current', 'true')
+      const more = el('div', { className: 'more' })
+      if (n.detail.length) more.append(el('p', { textContent: n.detail.join('\n') }))
+      if (n.date) more.append(el('p', { textContent: n.date }))
+      if (n.near.size) more.append(el('p', { textContent: `${T.linked}:` }))
+      for (const m of n.near) more.append(el('button', { type: 'button', textContent: `${m.id} ${m.text.length > 90 ? m.text.slice(0, 88) + '…' : m.text}`, onclick: () => choose(m, true) }))
+      li.append(more)
+    }
+    list.append(li)
+  }
+  draw()
+}
+
+// --- map: linked notes pull together, all notes push apart -------------------
+const canvas = $('canvas')
+const g = canvas.getContext('2d')
+let W = 0, H = 0, zoom = 1, px = 0, py = 0, heat = 1
+DATA.notes.forEach((n, i) => { const a = i * 2.4; const r = 26 * Math.sqrt(i + 1); n.x = Math.cos(a) * r; n.y = Math.sin(a) * r; n.vx = n.vy = 0; n.r = 10 + Math.min(n.near.size, 6) * 1.3 })
+function step() {
+  const N = DATA.notes
+  for (let i = 0; i < N.length; i++) {
+    const a = N[i]
+    for (let j = i + 1; j < N.length; j++) {
+      const b = N[j]
+      let dx = a.x - b.x, dy = a.y - b.y
+      const d2 = dx * dx + dy * dy + 0.01
+      if (d2 > 90000) continue
+      const f = (1500 / d2 + (d2 < 1300 ? 1.2 : 0)) * heat / Math.sqrt(d2)
+      dx *= f; dy *= f
+      a.vx += dx; a.vy += dy; b.vx -= dx; b.vy -= dy
+    }
+    a.vx -= a.x * 0.008 * heat; a.vy -= a.y * 0.011 * heat
+  }
+  for (const [a, b] of edges) {
+    const dx = b.x - a.x, dy = b.y - a.y
+    const d = Math.hypot(dx, dy) || 1
+    const f = (d - 74) * 0.05 * heat / d
+    a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f
+  }
+  for (const n of N) { if (n === held) { n.vx = n.vy = 0; continue } n.x += n.vx *= 0.78; n.y += n.vy *= 0.78 }
+}
+let held = null
+for (let i = 0; i < (DATA.notes.length > 400 ? 60 : 260); i++) { heat = 1 - i / 320; step() }
+heat = 0
+
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+function draw() {
+  if (!W) return
+  const ratio = devicePixelRatio || 1
+  const C = { d: css('--d'), b: css('--b'), f: css('--f'), n: css('--n'), ink: css('--ink'), soft: css('--soft'), page: css('--page'), edge: css('--edge') }
+  g.setTransform(ratio, 0, 0, ratio, 0, 0)
+  g.clearRect(0, 0, W, H)
+  g.translate(W / 2 + px, H / 2 + py)
+  g.scale(zoom, zoom)
+  const focus = hovered || chosen
+  const lit = n => shown(n) && (!focus || n === focus || focus.near.has(n))
+  for (const [a, b] of edges) {
+    const on = focus && (a === focus || b === focus)
+    g.globalAlpha = on ? 1 : lit(a) && lit(b) ? 0.9 : 0.25
+    g.strokeStyle = on ? C.soft : C.edge
+    g.lineWidth = (on ? 2 : 1.25) / Math.sqrt(zoom)
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke()
+  }
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  for (const n of DATA.notes) {
+    g.globalAlpha = lit(n) ? 1 : 0.18
+    g.beginPath(); g.arc(n.x, n.y, n.r + 2, 0, 7); g.fillStyle = C.page; g.fill()
+    g.beginPath(); g.arc(n.x, n.y, n.r - (C[n.type] ? 0 : 1), 0, 7)
+    if (C[n.type]) { g.fillStyle = C[n.type]; g.fill() } else { g.strokeStyle = C.n; g.lineWidth = 2; g.stroke() }
+    if (n.pin || n === focus) { g.beginPath(); g.arc(n.x, n.y, n.r + 4, 0, 7); g.strokeStyle = C.ink; g.lineWidth = 1.5; g.stroke() }
+    g.fillStyle = n.type === 'd' ? '#ffffff' : C[n.type] ? '#191919' : C.ink
+    g.font = '600 12px ui-monospace, monospace'
+    g.fillText(n.type, n.x, n.y + 0.5)
+  }
+  // Names for the best connected notes, or for the one being looked at.
+  g.textBaseline = 'top'
+  const size = 12 / Math.max(0.8, Math.min(zoom, 1.4))
+  g.font = `${size}px system-ui, sans-serif`
+  const taken = []
+  const named = focus ? [focus, ...focus.near] : [...DATA.notes].filter(shown).sort((a, b) => b.near.size - a.near.size || b.id - a.id).slice(0, 40)
+  for (const n of named) {
+    if (!shown(n) && n !== focus) continue
+    const label = n.text.length > 34 ? n.text.slice(0, 33).replace(/\s+\S*$/, '') + '…' : n.text
+    const w = g.measureText(label).width
+    const box = [n.x - w / 2 - 4, n.y + n.r + 5, n.x + w / 2 + 4, n.y + n.r + 7 + size]
+    const hit = b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]
+    if (n !== focus && (taken.some(hit) || DATA.notes.some(m => m !== n && hit([m.x - m.r, m.y - m.r, m.x + m.r, m.y + m.r])))) continue
+    taken.push(box)
+    g.globalAlpha = 0.85; g.fillStyle = C.page; g.fillRect(box[0], box[1], box[2] - box[0], box[3] - box[1])
+    g.globalAlpha = 1; g.fillStyle = n === focus || !focus ? C.ink : C.soft
+    g.fillText(label, n.x, n.y + n.r + 6)
+  }
+}
+function fit() {
+  W = canvas.parentElement.clientWidth; H = canvas.parentElement.clientHeight
+  canvas.width = W * (devicePixelRatio || 1); canvas.height = H * (devicePixelRatio || 1)
+  const xs = DATA.notes.map(n => n.x), ys = DATA.notes.map(n => n.y)
+  const l = Math.min(...xs) - 90, r = Math.max(...xs) + 90, t = Math.min(...ys) - 40, b = Math.max(...ys) + 50
+  zoom = Math.min(W / (r - l), H / (b - t), 1.5); px = -(l + r) / 2 * zoom; py = -(t + b) / 2 * zoom
+  draw()
+}
+const at = e => { const r = canvas.getBoundingClientRect(); const x = (e.clientX - r.left - W / 2 - px) / zoom, y = (e.clientY - r.top - H / 2 - py) / zoom; let best = null, d = 1e9; for (const n of DATA.notes) { const k = Math.hypot(n.x - x, n.y - y) - n.r; if (k < d) { d = k; best = n } } return { x, y, n: d < 8 / zoom ? best : null } }
+let drag = null
+canvas.onpointerdown = e => { const p = at(e); drag = { x: e.clientX, y: e.clientY, n: p.n, moved: false }; held = p.n; canvas.setPointerCapture(e.pointerId) }
+canvas.onpointermove = e => {
+  const p = at(e)
+  if (drag) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 3) drag.moved = true
+    if (drag.n) { drag.n.x = p.x; drag.n.y = p.y } else { px += e.movementX; py += e.movementY }
+    draw()
+  } else if (p.n !== hovered) { hovered = p.n; canvas.classList.toggle('over', !!p.n); draw() }
+}
+canvas.onpointerup = () => { if (drag && !drag.moved && drag.n) choose(drag.n, true); drag = held = null }
+canvas.onpointerleave = () => { if (hovered) { hovered = null; draw() } }
+canvas.addEventListener('wheel', e => { e.preventDefault(); const p = at(e); const z = Math.min(4, Math.max(0.15, zoom * Math.exp(-e.deltaY * 0.0015))); px -= p.x * (z - zoom); py -= p.y * (z - zoom); zoom = z; draw() }, { passive: false })
+matchMedia('(prefers-color-scheme: dark)').onchange = draw
+new ResizeObserver(fit).observe(canvas.parentElement)
+render()
+</script>
+</body>
+</html>

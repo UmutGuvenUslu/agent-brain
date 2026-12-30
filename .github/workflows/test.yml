@@ -1,0 +1,62 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [18, 22, 24, 26]
+    runs-on: ${{ matrix.os }}
+    env:
+      BRAIN_HOME: ${{ github.workspace }}/.ci-brain
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - name: Install it like a user and use it
+        shell: bash
+        run: |
+          npm pack --silent
+          npm install -g ./umutguvenuslu-agent-brain-*.tgz
+          mkdir ci-shop && cd ci-shop && git init -q
+          brain add 'd: Postgres not Mongo: relational data' 'b: ödeme iki kez çekildi: idempotency key'
+          brain find odeme | grep 'b2 ödeme iki kez çekildi'
+          brain | tee /dev/stderr | grep 'as it happens, short, with the why: brain add '
+      - name: The same from PowerShell and cmd
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: ci-shop
+        run: |
+          brain add 'd: saved from PowerShell: works' 'f: second note, "quoted"'
+          cmd /c "brain add 'd: saved from cmd: works' 'f: another one'"
+          $all = brain find --more shell cmd quoted another | Out-String
+          $all
+          foreach ($s in 'saved from PowerShell: works', 'second note', 'saved from cmd: works', 'another one') { if (-not $all.Contains($s)) { throw "missing: $s" } }
+
+  # The command people copy from the README. npm 12 blocks git installs unless told otherwise.
+  readme:
+    if: github.event_name == 'push' && github.repository == 'UmutGuvenUslu/agent-brain'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        npm: [10, 12]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install -g npm@${{ matrix.npm }}
+      - run: npm install -g --allow-git=all github:UmutGuvenUslu/agent-brain
+      - run: brain version

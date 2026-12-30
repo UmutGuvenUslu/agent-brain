@@ -1,0 +1,141 @@
+// Run by the agents themselves, when a session starts and when a message is
+// sent. Running costs no tokens; only the text printed here does, so a message
+// that no note is about prints nothing at all.
+import crypto from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
+import { connect, selfName } from './cli.mjs'
+import { asksGuide, guide } from './guide.mjs'
+import { line } from './boot.mjs'
+import { below, locate } from './project.mjs'
+import { Index } from './search.mjs'
+import { load, projectDir, read, registry, write } from './store.mjs'
+import { fold } from './text.mjs'
+
+const START = /^session_?start$/i
+const QUIET = 6 // messages without a new note until one short reminder
+// How each agent adds a text for the model (the others take plain text) ...
+const WRAP = {
+  gemini: (text, event) => ({ hookSpecificOutput: { hookEventName: event, additionalContext: text } }),
+  cursor: text => ({ additional_context: text }),
+  antigravity: text => ({ injectSteps: [{ systemMessage: { systemMessage: text } }] }),
+}
+// ... and how it shows one to the person instead of calling the model.
+const SHOW = {
+  claude: (text, event) => ({ decision: 'block', reason: text, hookSpecificOutput: { hookEventName: event, suppressOriginalPrompt: true } }),
+  codex: text => ({ decision: 'block', reason: text }),
+  gemini: text => ({ decision: 'deny', reason: text }),
+  cursor: text => ({ continue: false, user_message: text }),
+  antigravity: text => ({ injectSteps: [{ errorMessage: { userMessage: text } }], terminationBehavior: 'terminate' }),
+}
+
+/** hook AGENT [COMMAND]: COMMAND is how this agent's own shell can call the brain. */
+export async function hook({ args, ctx, home }) {
+  const [agent = 'claude', cmd] = args
+  let event = ''
+  let text = ''
+  let show = false
+  try {
+    const ev = JSON.parse((ctx.stdin ?? fs.readFileSync(0, 'utf8')) || '{}')
+    event = ev.hook_event_name || ev.hookEventName || ''
+    const at = { ...ctx, env: cmd ? { ...ctx.env, BRAIN_CMD: cmd } : ctx.env, cwd: ev.cwd || ev.workspace_roots?.[0] || ev.workspacePaths?.[0] || ctx.cwd }
+    const lang = !START.test(event) && SHOW[agent] && asksGuide(ev.prompt || ev.lastUserInput || '', agent)
+    show = !!lang
+    // Cursor can stop a message but not add notes to it.
+    if (show) text = guide({ lang, home, project: current(ev, home, at), cmd: selfName(at.env), hook: true })
+    else if (agent !== 'cursor' || START.test(event)) text = await answer(ev, event, { home, at })
+  } catch (e) {
+    if (ctx.env.BRAIN_DEBUG) throw e // a broken memory must never break a session
+  }
+  if (show && text) return JSON.stringify(SHOW[agent](text, event))
+  if (!WRAP[agent]) return text
+  return JSON.stringify(text ? WRAP[agent](text, event) : {})
+}
+
+const memory = (ev, home) => session(home, ev.session_id || ev.conversation_id || ev.conversationId)
+
+/** The project of this conversation. */
+function current(ev, home, at) {
+  const p = locate(at.cwd, home, at)
+  return p.none ? memory(ev, home).load().project : p.name
+}
+
+async function answer(ev, event, { home, at }) {
+  const { cwd } = at
+  const memo = memory(ev, home)
+  const p = locate(cwd, home, at)
+  // Helpers started by the main agent get matching notes, not the whole start text.
+  const helper = !!ev.rootConversationId && ev.rootConversationId !== ev.conversationId
+  const start = async name => {
+    const self = () => selfName(at.env) + (name ? ` -p ${name}` : '')
+    const c = await connect({ home, ctx: at, here: () => name ? { name } : p, self })
+    memo.save({ ids: c.ids, project: name || (p.none ? '' : p.name) })
+    return c.text
+  }
+
+  if (START.test(event)) {
+    if (helper) return ''
+    if (p.none) {
+      const known = below(cwd, home)
+      // After the conversation was shortened, go back to the project it was about.
+      const last = ev.source === 'compact' && memo.load().project
+      if (last && known.includes(last)) return start(last)
+      memo.save({ ids: [], project: '' })
+      return known.length ? `brain: several projects here. When work on one starts, run: ${selfName(at.env)} -p NAME (${known.join(', ')})` : ''
+    }
+    // A folder that does not look like a project yet gets a hint, not a manual.
+    if (p.fresh && !p.moved && !looksLikeProject(p.root)) { memo.save({ ids: [], project: p.name }); return `brain: no memory for this folder yet. To start one, run: ${selfName(at.env)}` }
+    return start('')
+  }
+
+  const message = ev.prompt || ev.lastUserInput || ''
+  if (!message.trim()) return ''
+  const seen = memo.load()
+  // Antigravity asks before every model call, so answer each message only once.
+  const hash = crypto.createHash('sha1').update(message).digest('hex').slice(0, 12)
+  if (event === 'PreInvocation' && seen.last === hash) return ''
+
+  let name = p.none ? seen.project : p.name
+  if (p.none) {
+    // Opened in a folder full of projects: naming one of them connects to it.
+    const said = ` ${fold(message).replace(/[^a-z0-9]+/g, ' ')} `
+    const named = below(cwd, home).filter(n => said.includes(` ${n.replace(/[^a-z0-9]+/g, ' ')} `))
+    if (named.length === 1 && named[0] !== seen.project) { const text = await start(named[0]); memo.save({ last: hash }); return text }
+    if (!name) { memo.save({ last: hash }); return '' }
+  }
+  const known = !!registry(home)[name]
+  const hits = known ? new Index(load(home, name).notes).recall(message).filter(h => !seen.ids.includes(h.note.id)) : []
+  // Memories fail when nobody writes them down, so count messages since the last save.
+  const saved = known ? changed(home, name) : 0
+  const quiet = seen.saved === saved ? seen.quiet + 1 : 1
+  const remind = quiet >= QUIET && !helper && (known || looksLikeProject(p.root))
+  memo.save({ last: hash, project: name, ids: [...seen.ids, ...hits.map(h => h.note.id)], saved, quiet: remind ? 0 : quiet })
+  return [
+    ...(hits.length ? ['From brain:', ...hits.map(h => line(h.note, 44))] : []),
+    ...(remind ? [`Nothing saved for ${QUIET} messages. If something was decided, fixed or learned: ${selfName(at.env)}${p.none ? ` -p ${name}` : ''} add`] : []),
+  ].join('\n')
+}
+
+const changed = (home, name) => { try { return fs.statSync(path.join(projectDir(home, name), 'notes.md')).mtimeMs } catch { return 0 } }
+
+function looksLikeProject(root) {
+  try { return fs.readdirSync(root).some(f => f === '.git' || f === 'src' || /^(?:package|composer|deno|tsconfig)\.json$|\.(?:toml|gradle|kts|sln|csproj|xcodeproj|yaml|mod)$|^(?:Makefile|Gemfile|CMakeLists\.txt|requirements\.txt|pom\.xml|index\.html|README.*|AGENTS\.md|CLAUDE\.md)$/i.test(f)) } catch { return false }
+}
+
+/** Which notes this session has already seen, so none is sent twice. */
+function session(home, id) {
+  const dir = path.join(home, '.sessions')
+  const file = id && path.join(dir, String(id).replace(/[^A-Za-z0-9-]/g, '').slice(0, 64))
+  const empty = { ids: [], project: '', last: '', saved: 0, quiet: 0 }
+  const load = () => { try { return { ...empty, ...JSON.parse(read(file) || '{}') } } catch { return empty } }
+  return {
+    load: () => file ? load() : empty,
+    save(change) {
+      if (!file || !fs.existsSync(home)) return
+      try {
+        write(file, JSON.stringify({ ...load(), ...change }))
+        if (Math.random() < 0.05) for (const f of fs.readdirSync(dir)) if (Date.now() - fs.statSync(path.join(dir, f)).mtimeMs > 3 * 864e5) fs.unlinkSync(path.join(dir, f))
+      } catch {}
+    },
+  }
+}

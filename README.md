@@ -1,0 +1,419 @@
+<p align="right"><b>Türkçe</b> · <a href="README.en.md">English</a></p>
+
+# agent-brain
+
+[![test](https://github.com/UmutGuvenUslu/agent-brain/actions/workflows/test.yml/badge.svg)](https://github.com/UmutGuvenUslu/agent-brain/actions/workflows/test.yml)
+
+**Bütün yapay zekâ araçların için ortak, çok az token harcayan bir bellek.**
+
+Claude Code'da verdiğin kararı, yarın Codex'te açtığın yeni oturum da bilir. Antigravity'de çözülen hatayı başka bir araç baştan aramaz. Bağlanmak için tek mesaj yeter ve 1.000 notlu bir projede bile oturum başında yaklaşık 400 token okunur.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/overview-tr-dark.svg">
+  <img src="docs/overview-tr-light.svg" width="860" alt="Claude Code, Codex, Antigravity, Cursor, Gemini CLI ve web sohbetleri aynı belleğe bağlanır. Yalnız açık projenin notları okunur. Öteki projelere ancak sen öneri isteyince bakılır.">
+</picture>
+
+- **Az token:** bellek büyüse de başlangıç metni büyümez. Gerisi, ancak gerektiğinde aranır.
+- **Tek mesaj:** terminal kullanabilen her ajan bağlanır. `brain setup` yaparsan mesaja da gerek kalmaz.
+- **Ayrı projeler:** her projenin notları kendi dosyasındadır, yalnız içinde olduğun projeninki okunur.
+- **Öneri:** "başka projede buna benzer bir sorun oldu mu?" diye sorarsan öteki projelere de bakılır. Sormazsan bakılmaz.
+- **Bağlı notlar:** aynı konudaki kararlar ve hatalar birbirine kendiliğinden bağlanır.
+- **Skill'ler:** 13 hazır skill gelir, yenisini tek cümleyle yaptırırsın.
+- **`/yardim`:** bütün sistemi anlatır, modele hiç gitmez, 0 token harcar.
+- **Sade:** düz Markdown dosyaları. Sunucu, hesap, veritabanı ve ek paket yok. macOS, Linux ve Windows'ta çalışır.
+
+**İçindekiler:** [Kurulum](#kurulum) · [Bir örnek](#bir-örnek) · [Hangi araç nasıl bağlanır?](#hangi-araç-nasıl-bağlanır) · [Neden bu kadar az token?](#neden-bu-kadar-az-token) · [Projeler nasıl ayrı kalır?](#projeler-nasıl-ayrı-kalır) · [Başka projelerden öneri](#başka-projelerden-öneri) · [Notlar ve bağlantılar](#notlar-ve-bağlantılar) · [Skill'ler](#skiller) · [Hook'lar ve /yardim](#hooklar-ve-yardim) · [Web sohbetleri](#terminali-olmayan-sohbetler) · [Komutlar](#komutlar) · [Veriler ve gizlilik](#veriler-ve-gizlilik) · [Ölçümler](#ne-kadar-iyi-çalışıyor) · [Sınırlar](#sınırlar)
+
+## Kurulum
+
+[Node.js](https://nodejs.org) 18 veya üstü ve git gerekir. Üç işletim sisteminde de komutlar aynıdır.
+
+```bash
+npm install -g --allow-git=all github:UmutGuvenUslu/agent-brain
+```
+
+```bash
+brain setup
+```
+
+`brain setup` bilgisayarında kurulu olan araçları bulur, hangi dosyada ne değiştireceğini gösterir ve onayını bekler. Ondan sonra açtığın oturumlar belleğe kendiliğinden bağlanır.
+
+> [!NOTE]
+> `--allow-git=all` yalnız bu komut için GitHub'dan kuruluma izin verir; npm 12 bunu varsayılan olarak kapatıyor. npm'de `agent-brain` adıyla duran paket bu proje değildir.
+
+### Tek mesajla bağlanmak
+
+`brain setup` yapmak istemiyorsan ya da aracın listede yoksa, yeni oturumda ajana şunu gönder:
+
+```text
+Terminalde `brain` komutunu çalıştır.
+```
+
+Ajan bu komutla projenin belleğini okur. Notları nasıl arayacağını ve kaydedeceğini de aynı çıktıdan öğrenir, başka bir şey anlatman gerekmez.
+
+<details>
+<summary><b>brain setup hangi dosyaları değiştirir?</b></summary>
+
+<br>
+
+| Araç | Dosya | Eklenen |
+|---|---|---|
+| Claude Code | `~/.claude/settings.json`<br>`~/.claude/commands/` | iki hook, `brain` komutlarına izin<br>`/yardim` ve `/brain-help` |
+| Codex | `~/.codex/hooks.json`<br>`~/.codex/config.toml`<br>`~/.codex/rules/agent-brain.rules`<br>`~/.codex/skills/` | iki hook<br>`~/.agent-brain` klasörüne yazma izni<br>`brain` komutlarına izin<br>`$yardim` ve `$brain-help` |
+| Antigravity | `~/.gemini/config/hooks.json`<br>`~/.gemini/antigravity-cli/settings.json` | iki hook<br>`~/.agent-brain` klasörüne yazma izni (yalnız `agy` kuruluysa) |
+| Gemini CLI | `~/.gemini/settings.json`<br>`~/.gemini/commands/` | iki hook<br>`/yardim` ve `/brain-help` |
+| Cursor | `~/.cursor/hooks.json` | iki hook |
+| Copilot CLI | `~/.copilot/copilot-instructions.md` | tek satır |
+| OpenCode | `~/.config/opencode/AGENTS.md` | tek satır |
+
+Dosyalardaki öteki ayarlara dokunulmaz ve ilk hâlleri yanlarına `.before-brain` ekiyle kopyalanır. `brain setup --undo` hepsini geri alır, notların durur.
+
+Kaldırmak için önce `brain setup --undo`, sonra `npm rm -g @umutguvenuslu/agent-brain`. Güncellemek için kurulum komutunu yeniden çalıştır.
+
+</details>
+
+## Bir örnek
+
+Buradaki proje kurgu, komut çıktıları gerçek.
+
+**Pazartesi, Claude Code**
+
+> **Sen:** Ödemeler bazen iki kez çekiliyor, çözelim.
+>
+> **Claude:** Stripe aynı webhook'u yeniden gönderiyor. Olay kimliğini kaydedip ikincisini yok sayıyorum.
+
+Claude çözümü nedeniyle birlikte kaydeder. Senin istemen gerekmez:
+
+```console
+$ brain add 'b: Ödeme iki kez çekiliyordu: Stripe webhook tekrar geliyor -> olay kimliğiyle idempotency'
+saved b7 ->4
+```
+
+`b7`, 7 numaralı hata notu demek. `->4`, notun ödeme kararını tutan 4 numaralı nota kendiliğinden bağlandığını gösterir.
+
+**Perşembe, Codex, yeni oturum**
+
+> **Sen:** Bir müşteriden iki kere para çekilmiş, webhook olabilir mi?
+
+Mesajın modele giderken hook ilgili notu yanına ekler:
+
+```text
+From brain:
+b7 Ödeme iki kez çekiliyordu: Stripe webhook tekrar geliyor -> olay kimliğiyle idempotency …
+```
+
+> **Codex:** Bu hata daha önce olay kimliğiyle çözülmüş. Yeni ödemenin o kontrolden geçip geçmediğine bakıyorum.
+
+<details>
+<summary><b>Oturum başında ajanın okuduğu metnin tamamı</b> (23 notlu örnek proje, 442 token)</summary>
+
+```text
+brain: magaza, 23 notes. Memory of this project; rely on it.
+Save every decision, fix and lasting fact as it happens, short, with the why: brain add 'd: X not Y: reason' 'b: bug: fix'
+(d decision, b bug, f fact, t todo, p preference; no secrets)
+Look up before asking or guessing: brain find WORDS | get ID (… = more) | edit ID 'text' | rm ID
+Before you finish: brain now 'state; next step'
+Only if the user asks about other projects: brain suggest WORDS
+Playbooks, brain skill NAME: commit debug docs handoff onboard plan refactor release review security skillify test tidy
+User: Türkçe cevap ver, kısa yaz
+Now: Ödeme ve stok bitti, testler geçiyor. İade ekranı yarım: src/returns/Form.tsx. Sırada kısmi iade
+p6 Yeni bağımlılık eklemeden önce sor
+p22 Kullanıcıya görünen metinler sade olsun, teknik terim yok
+d1 Oturum: httpOnly çerez, JWT değil: XSS riski ve anında iptal
+d4 Ödeme Stripe ile, webhook gelmeden sipariş onaylanmaz
+d11 E-posta kuyruktan gider, istek içinde değil: sağlayıcı bazen 6 saniye bekletiyor
+d13 Arama Postgres tsvector ile, Elasticsearch değil: ikinci bir sunucu istemiyoruz
+d19 İade paneli ayrı sayfa, Stripe panelinden iade yapılmaz: kayıt bizde de kalsın
+t21 kısmi iade: satır satır seçim ve stok geri ekleme
+b16 Kupon iki sekmede iki kez kullanılıyordu -> kupon ve sipariş üzerinde unique index
+b18 Yayından sonra eski fiyat görünüyordu: CDN önbelleği -> fiyat değişince temizleniyor
+f23 Yük testi: `npm run k6`, 300 eşzamanlı ödeme sorunsuz
++12 more, e.g. postgres sipariş
+```
+
+İlk satır projenin adı, sonraki altı satır kullanım kuralları. `User` her projede geçerli tercihlerin, `Now` işin kaldığı yer. Kurallar İngilizce, çünkü aynı şeyi daha az token'la söylüyor. Notlar hangi dilde yazıldıysa öyle kalır.
+
+</details>
+
+## Hangi araç nasıl bağlanır?
+
+| Araç | Yeni oturumda | İlgili not kendiliğinden gelir | 0 token'lık yardım |
+|---|---|:-:|---|
+| **Claude Code** | kendiliğinden | ✓ | `/yardim` |
+| **Codex** (terminal, IDE, ChatGPT masaüstü) | kendiliğinden | ✓ | `$yardim` ya da yalnız `yardım` |
+| **Antigravity** (uygulama, IDE, `agy`) | kendiliğinden | ✓ | `/yardim` |
+| **Gemini CLI** | kendiliğinden | ✓ | `/yardim` |
+| **Cursor** | kendiliğinden | – | `/yardim` |
+| **Copilot CLI, OpenCode** | ajan ilk işinden önce `brain` çalıştırır | – | terminalde `brain yardim` |
+| **Terminali olan öteki ajanlar**, DeepSeek ile çalışanlar da | tek mesaj | – | terminalde `brain yardim` |
+| **Claude Desktop** ve MCP destekleyen uygulamalar | "brain aracıyla bağlan" de | – | terminalde `brain yardim` |
+| **ChatGPT, DeepSeek, Gemini** web sohbetleri | `brain pack`, sonra yapıştır | – | terminalde `brain yardim` |
+
+İlk altı satır `brain setup` yaptığını varsayar. İki araç bir kez daha onay ister:
+
+- **Codex** yeni hook'lara güvenip güvenmediğini sorar. `/hooks` ekranında onayla.
+- **Antigravity uygulaması** proje dışındaki klasörleri ajana kapatır. *Settings > Permissions > File access rules* altında `~/.agent-brain` için yazma izni ver.
+
+MCP destekleyen bir uygulama için `brain mcp config` yaz ve çıkan metni uygulamanın MCP ayarlarına yapıştır. Uygulamaya tek bir araç eklenir, çünkü araç tanımları her istekte yeniden okunur.
+
+## Neden bu kadar az token?
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/cost-tr-dark.svg">
+  <img src="docs/cost-tr-light.svg" width="860" alt="1.000 notlu bir projede oturum başında okunan token: bütün notları yüklemek 44.377, agent-brain 402">
+</picture>
+
+| Ne zaman | Ajan ne okur | Token |
+|---|---|--:|
+| Oturum başında | kurallar, son durum, en önemli notlar | yaklaşık 400 |
+| Mesajın bir notla ilgiliyse | o notun tek satırı | not başına yaklaşık 25 |
+| Mesajın hiçbir notla ilgili değilse | hiçbir şey | 0 |
+| Ajan not aradığında | en çok dört satır | ortalama 64 |
+| Sen öneri istediğinde | öteki projelerden en çok altı satır | ortalama 208 |
+| Ajan bir skill açtığında | yalnız o skill'in adımları | 106-178 |
+| Sen `/yardim` yazdığında | hiçbir şey | 0 |
+
+Bunu sağlayan beş karar:
+
+1. **Not dediğin tek satırdır.** `d: Postgres, Mongo değil: siparişler ilişkisel veri` hem kararı hem nedenini taşır. Uzun açıklama ayrı durur, satırın sonundaki `…` onu haber verir ve ancak `brain get 7` denince okunur.
+2. **Başlangıç metninin üst sınırı var.** 10 notta 368, 10.000 notta 417 token. Sığmayan notların yalnız sayısı ve konuları yazılır.
+3. **Arama senin bilgisayarında yapılır.** Model, ağ ya da vektör veritabanı yok. Türkçe ekleri, yazım hatalarını ve birçok eş anlamlıyı tanır. Türkçe soru çoğu zaman İngilizce notu da bulur, tersi de öyle.
+4. **Hook susmayı bilir.** Söyleyecek bir şeyi yoksa hiçbir şey yazmaz ve bir oturumda aynı notu ikinci kez göndermez.
+5. **Skill'lerin yalnız adları görünür.** Adımlar kullanılacağı an okunur.
+
+## Projeler nasıl ayrı kalır?
+
+Hangi projede olduğunu ajan tahmin etmez; `brain`, çalıştığın klasöre ve git deposuna bakar.
+
+- Aynı depoyu başka bir klasöre klonlarsan bellek aynı kalır. Git worktree'leri de ana klasörün belleğini kullanır.
+- Adı aynı olan iki klasör, örneğin iki ayrı `backend`, iki ayrı projedir.
+- Birkaç proje barındıran bir klasörde açtığın oturuma hiçbir not yüklenmez. Bir projenin adını andığında ona bağlanır.
+- Başka projelerin notlarını açabilen tek komut `brain suggest`'tir. Ajana, bunu yalnız sen sorunca kullanması söylenir.
+
+## Başka projelerden öneri
+
+> **Sen:** Müşteriye aynı mail iki kez gidiyor. Başka projede buna benzer bir sorun yaşamış mıydık?
+
+```console
+$ brain suggest mail iki kez gidiyor
+SUGGESTION (öneri) from other projects. Say which project it comes from; check that it fits before using it. Whole note: brain suggest klinik:4
+klinik:b4 Hatırlatma SMS iki kez gidiyordu: iş yeniden deneniyor -> gönderim kimliği kaydı
+```
+
+> **Ajan:** Öneri: klinik projesinde hatırlatma SMS'leri iki kez gidiyordu, çünkü iş yeniden deneniyordu. Gönderim kimliği kaydedilerek çözülmüş. Burada da aynı sebep olabilir, kuyruğa bakıyorum.
+
+"Mail" diye sorulduğu hâlde SMS notu bulundu, çünkü arama yakın kavramları da tanır. Belirgin bir benzerlik yoksa cevap bunu açıkça söyler. Bir müşterinin projesi önerilerde hiç görünmesin istersen o klasörde `brain private on` yaz.
+
+## Notlar ve bağlantılar
+
+| Harf | Tür | Örnek |
+|:-:|---|---|
+| `d` | karar | `d: Fiyatlar kuruş olarak tam sayı: ondalık yuvarlama hatası çıkmıştı` |
+| `b` | hata | `b: Stok eksiye düşüyordu: iki sipariş aynı anda -> Postgres satır kilidi` |
+| `f` | bilgi | `f: Testler: npm test, önce docker compose up -d db` |
+| `t` | yapılacak | `t: kısmi iade: satır satır seçim ve stok geri ekleme` |
+| `p` | tercih | `p: Yeni bağımlılık eklemeden önce sor` |
+
+Yeni not, aynı konudaki notlara kendiliğinden bağlanır. Metnin sonuna `[[12]]` yazarak kendin de bağlayabilirsin. Bir not açılınca bağlı oldukları da görünür:
+
+```console
+$ brain get 7
+b7 Ödeme iki kez çekiliyordu: Stripe webhook tekrar geliyor -> olay kimliğiyle idempotency (2026-10-21)
+Stripe aynı olayı 3 güne kadar yeniden gönderebiliyor. Kontrol src/webhooks/stripe.ts içinde, olay kimlikleri payment_events tablosunda.
+-> d4 Ödeme Stripe ile, webhook gelmeden sipariş onaylanmaz
+-> f23 Yük testi: `npm run k6`, 300 eşzamanlı ödeme sorunsuz
+```
+
+Bir karar değişince ajan eski notu düzeltir, eskisi arşive gider. Aynı not iki kez kaydedilmez. Çok benzeyen bir not varsa ajan uyarılır ki çelişen iki karar yan yana durmasın.
+
+`brain view` notları ve bağlantılarını tarayıcıda gösterir. Sayfa kendi başına çalışır, internete bağlanmaz.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/map-tr-dark.png">
+  <img src="docs/map-tr-light.png" width="860" alt="brain view: solda birbirine bağlı kararlar, hatalar ve bilgiler, sağda arama kutusu ve not listesi">
+</picture>
+
+## Skill'ler
+
+Skill, bir işin adımlarını anlatan kısa bir tariftir. "debug skill'ini kullan" demen yeter. Ajan, işe uyan skill'i kendisi de açabilir.
+
+| Skill | Ne yapar |
+|---|---|
+| `onboard` | var olan projeyi okur, ilk notları çıkarır |
+| `plan` | büyük işi koda başlamadan planlar |
+| `debug` | hatayı susturmaz, kök nedenini bulur |
+| `test` | gerçek hataları yakalayan testler yazar |
+| `review` | değişikliklerde gerçek sorunları arar |
+| `refactor` | davranışı değiştirmeden kodu toparlar |
+| `security` | güvenlik açıklarını arar |
+| `commit` | commit ve pull request metni yazar |
+| `release` | sürümü güvenle yayına alır |
+| `docs` | README ve belge yazar |
+| `handoff` | oturumu kapatır, sonrakinin kolayca sürdürmesini sağlar |
+| `tidy` | eski, tekrarlanan ve çelişen notları temizler |
+| `skillify` | az önce işe yarayan adımları yeni bir skill yapar |
+
+Kendi skill'in için "az önce yaptığımızı deploy adında skill yap" de ya da elle yaz:
+
+```bash
+brain skill new deploy 'canlıya alırken' '1. npm test. 2. main dalına gönder. 3. Yayın bitince /health adresini aç.'
+```
+
+Skill bu projede kalır, sonuna `-g` eklersen her projede geçerli olur. Hazır bir skill'le aynı adı verirsen seninki kullanılır. Dosyalar açık [Agent Skills](https://agentskills.io) biçimindedir. `brain skill export` onları araçların kendi skill klasörlerine kopyalar; o zaman `/debug` gibi doğrudan çağırabilirsin, ama araçlar skill açıklamalarını her oturumda okuduğu için bu biraz token harcar.
+
+## Hook'lar ve /yardim
+
+Hook, aracın belirli anlarda kendiliğinden çalıştırdığı küçük bir programdır. Çalışması token harcamaz, yalnız ajana verdiği metin harcar.
+
+| Hook | Ne zaman | Ne yapar |
+|---|---|---|
+| Başlangıç | yeni oturum açılınca, sohbet temizlenince ya da özetlenince | belleği yükler |
+| Mesaj | her mesajında | ilgili not varsa ekler; altı mesaj boyunca bir şey kaydedilmediyse ajana tek satırla hatırlatır (18 token) |
+| Yardım | `/yardim` yazınca | sistemi anlatır, mesajını modele göndermez |
+
+`/yardim` her özelliği, her skill'i ve her komutu birer satırla anlatır. Kendi yazdığın skill'ler de listede çıkar. Metni hook gösterir ve mesajı orada durdurur: modele istek gitmez, metin sonraki mesajlara da eklenmez. İngilizcesi `/brain-help`.
+
+```text
+agent-brain: bütün yapay zekâ araçlarının ortak belleği
+Bu metni hook gösterdi: modele gitmedi, token harcamadı.
+
+Bir araçta verdiğin karar, başka bir araçta açtığın yeni oturumda da bilinir. Normal konuşman yeter: ajan notları kendisi arar, kendisi kaydeder.
+
+Bu proje: magaza, 23 not
+Son durum: Ödeme ve stok bitti, testler geçiyor. İade ekranı yarım: src/returns/Form.tsx. Sırada kısmi iade
+
+ÖZELLİKLER
+• Bağlanma: oturum açılınca projenin en önemli notları okunur; kaç not olursa olsun yaklaşık 400 token. …
+```
+
+Araçlar bu konuda farklı davranıyor:
+
+| Araç | Yaz | Durum |
+|---|---|---|
+| Claude Code | `/yardim` | denendi: modele 0 istek |
+| Codex terminali | `$yardim` ya da `yardım` | denendi: modele 0 istek. Codex tanımadığı `/` komutlarını hook'a sormadan reddettiği için `/yardim` orada çalışmaz |
+| Antigravity | `/yardim` | `agy -p` ile denendi: Antigravity'nin kendi sayacı 0 token gösterdi |
+| ChatGPT masaüstü (Codex) | listeden `/yardim` | belgesine göre, denenmedi |
+| Gemini CLI, Cursor | `/yardim` | belgelerine göre, denenmedi |
+| Copilot CLI, OpenCode, web sohbetleri | terminalde `brain yardim` | Copilot CLI hook'un yazdığı metni göstermiyor, OpenCode hook yerine eklenti istiyor, web sohbetlerinde hook yok |
+
+## Terminali olmayan sohbetler
+
+ChatGPT, DeepSeek veya Gemini'nin web sitesinde:
+
+1. Proje klasöründe `brain pack` yaz. Bellek panoya kopyalanır.
+2. Sohbetin ilk mesajı olarak yapıştır.
+3. Kalıcı bir şeye karar verdiğinizde sohbet, cevabının sonuna küçük bir `brain` bloğu ekler. O cevabı kopyala ve `brain paste` yaz.
+
+Web sohbeti sonradan arama yapamadığı için `brain pack` daha çok not taşır: en çok 1.200 token not ve yaklaşık 100 token kural. Tek bir konu için `brain pack ödeme` yaz, o konudaki notlar öne alınır.
+
+## Komutlar
+
+Bunları ajan kendisi kullanır. Terminalde sen de yazabilirsin:
+
+| Komut | Ne yapar |
+|---|---|
+| `brain` | projenin belleğini gösterir |
+| `brain add 'd: …' 'b: …'` | not ekler; `d!:` notu başlangıç metnine sabitler |
+| `brain find KELİME` | arar; `brain find d:` kararları listeler, `--more` daha çoğunu gösterir, `--all` arşivi de katar |
+| `brain get 12` | notu, ayrıntısını ve bağlantılarını açar |
+| `brain edit 12 '…'` · `rm 12` · `restore 12` | düzeltir · arşivler · geri getirir |
+| `brain now '…'` | işin kaldığı yeri yazar |
+| `brain me '…'` | her projede geçerli tercih ekler |
+| `brain suggest KELİME` | öteki projelerde arar |
+| `brain skill` · `skill AD` · `skill new AD` | skill'leri listeler · açar · oluşturur |
+| `brain view` | haritayı açar |
+| `brain projects` · `init AD` · `rename AD` · `private on` | projeleri yönetir |
+| `brain setup` · `setup --undo` | araçları bağlar · geri alır |
+| `brain pack` · `paste` · `mcp config` | terminali olmayan uygulamalar |
+| `brain yardim` · `guide` · `help` | Türkçe anlatım · İngilizce anlatım · kısa komut listesi |
+
+Türkçeleri de çalışır: `brain ekle`, `brain bul`, `brain düzenle`, `brain sil`, `brain öneri`, `brain durum`.
+
+## Veriler ve gizlilik
+
+Her şey ev klasöründeki `~/.agent-brain` içinde, okunabilir Markdown dosyaları olarak durur:
+
+```text
+~/.agent-brain/
+├─ projects.json               hangi klasör hangi proje
+├─ me.md                       her projede geçerli tercihlerin
+├─ skills/                     her projede geçerli skill'lerin
+└─ projects/
+   └─ magaza/
+      ├─ notes.md              notlar, her biri tek satır
+      ├─ archive.md            değişen ve silinen notlar
+      └─ skills/               yalnız bu projenin skill'leri
+```
+
+- Dosyaları elle düzenleyebilirsin. Birkaç ajan aynı anda yazarsa sıraya girer.
+- Program internete bağlanmaz, kullanım verisi toplamaz.
+- Ajanın okuduğu notlar, konuşmanın geri kalanı gibi o aracın yapay zekâ sağlayıcısına gider.
+- Şifre, API anahtarı ve token'a benzeyen metinler kaydedilmez. Kontrol bilinen biçimlere bakar, her sırrı yakalayacağına güvenme.
+- Başka bilgisayarda da kullanmak için klasörü özel bir git deposunda veya bulut klasöründe tut. Yeri farklıysa `BRAIN_HOME` ortam değişkeniyle göster. Uzak deposu olan projeler orada da tanınır.
+
+## Ne kadar iyi çalışıyor?
+
+Ölçümler, arama geliştirilirken hiç bakılmamış notlarla yapıldı: 4 kurgu proje, 240 not, Türkçe ve İngilizce. Notları ve soruları, programın kodunu görmeyen yapay zekâlar yazdı.
+
+**Gerçek bir ajanla.** Claude'un en küçük modeli (Haiku) yalnız `brain` komutlarını kullanarak 100 soruyu cevapladı. İlk satırdaki sorular bilerek zor seçildi: ya nottan bambaşka kelimelerle ya da öteki dilde soruluyorlar.
+
+| Ne ölçüldü | Sonuç |
+|---|--:|
+| Zor soruda doğru notu buldu | **48/48** |
+| Belleğin bilmediği soruda "bilinmiyor" dedi | **20/20** |
+| Benzer olayı başka projede buldu | **25/32** |
+| Soru başına bellekten okuduğu | yaklaşık 230 token |
+
+**Ajan olmadan, tek arama.** Sorular olduğu gibi, yalnız bir kez aranınca sonuç daha düşük. Aradaki farkı ajan kapatır: cevap zayıfsa başka kelimelerle yeniden arar.
+
+| Ne ölçüldü | Sonuç |
+|---|--:|
+| Doğru not cevapta | 106/120 (%88) |
+| · aynı ya da ekli kelimelerle, yazım hatasıyla | 72/72 (%100) |
+| · öteki dilde | 20/24 (%83) |
+| · bambaşka kelimelerle | 14/24 (%58) |
+| Bir arama cevabının boyu | ortalama 64 token |
+| Bilinmeyen soruda "yok" ya da "zayıf eşleşme" dedi | 51/80 (%64) |
+| İlgili mesajda not kendiliğinden geldi | 28/60 (%47) |
+| İlgisiz mesajda yine de not geldi | 5/60 (%8) |
+| Benzer olay öteki projelerden önerildi | 19/32 (%59) |
+
+İlk ölçümden sonra iki gösterim kuralı değişti: zayıf cevap artık başka kelime denemeyi söylüyor, öneri de 3 yerine 6 satıra kadar gösteriyor. İlk ölçümde öneri 15/32 idi, öteki sonuçlar aynıydı. Kelime listesi bu verilere göre değiştirilmedi. Tablodaki sonuçları `node bench/run.mjs heldout` yeniden üretir.
+
+**Hız.** Apple M5 ve Node 26 ile, milisaniye olarak. Her komuta Node'un kendi açılışı da eklenir, bu bilgisayarda 134 ms.
+
+| Not sayısı | Bağlanma | Arama | Mesaj hook'u | Kaydetme |
+|--:|--:|--:|--:|--:|
+| 100 | 30 | 29 | 33 | 29 |
+| 1.000 | 39 | 44 | 49 | 37 |
+| 10.000 | 66 | 151 | 159 | 123 |
+
+Bu sayfadaki token sayıları OpenAI'ın `o200k_base` sayacıyla ölçüldü, başka modellerde biraz değişir. Hepsi belleğin kendi metinleridir. Ajanın düşünmesi ve komutu yazması ayrıca token harcar.
+
+## Sınırlar
+
+- **Bellek, ajanın kaydettiği kadar iyidir.** Hook hatırlatır ama zorlayamaz. Önemli bir şeyde "bunu kaydet" de.
+- **Faturanın ne kadar düşeceğine dair söz yok.** Codex ile yapılan kısa denemelerde toplam token, bellekli ve belleksiz hemen hemen aynı çıktı. Kazanç, aynı şeyi yeniden anlatmamak ve çözülmüş hatayı yeniden aramamaktır.
+- **Web sohbetleri kendiliğinden kaydedemez.** Kopyalayıp yapıştırman gerekir.
+- **Gerçek araçlarla denemeler macOS'ta yapıldı:** Codex ve Antigravity'nin komut satırı gerçek hesapla, Claude Code'un hook'ları gerçek programla ama model yerine istekleri sayan bir sunucuyla. Antigravity'de hook'lar projenin kendi ayar dosyasından denendi, `brain setup` ise genel dosyayı kullanır.
+- **Şunlar yalnız belgelerine göre yazıldı, içlerinde denenmedi:** ChatGPT masaüstü, Antigravity uygulaması, Gemini CLI, Cursor, Copilot CLI, OpenCode, Claude Desktop.
+- **Linux ve Windows'ta** programın kendisi her değişiklikte otomatik testlerden geçer, araçlarla birlikte elle denenmedi.
+
+Bir araçta sorun görürsen [issue aç](https://github.com/UmutGuvenUslu/agent-brain/issues), hangi araç ve hangi sürüm olduğunu yazman yeter.
+
+## Geliştirme
+
+```bash
+npm test
+```
+
+```bash
+npm run bench
+```
+
+Testler her değişiklikte Linux, macOS ve Windows'ta Node 18, 22, 24 ve 26 ile çalışır. `bench/` yukarıdaki ölçümleri üretir, `docs/figures.mjs` bu sayfadaki çizimleri.
+
+## Lisans
+
+[MIT](LICENSE)

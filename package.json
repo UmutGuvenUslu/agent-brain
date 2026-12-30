@@ -1,0 +1,40 @@
+{
+  "name": "@umutguvenuslu/agent-brain",
+  "version": "1.0.0",
+  "description": "One tiny memory for every AI agent. Connects with a single message, keeps projects apart, costs a few hundred tokens.",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "brain": "bin/brain.mjs",
+    "agent-brain": "bin/brain.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skills"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "bench": "node bench/run.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UmutGuvenUslu/agent-brain.git"
+  },
+  "keywords": [
+    "ai-agents",
+    "memory",
+    "claude-code",
+    "codex",
+    "antigravity",
+    "chatgpt",
+    "deepseek",
+    "mcp",
+    "agent-skills",
+    "context-engineering"
+  ],
+  "license": "MIT"
+}
