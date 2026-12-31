@@ -109,6 +109,8 @@ export function syncImport({ home, project, rawInput = '', ctx = {} }) {
 
   change(home, register(home, project), (doc, io) => {
     const existingKeys = new Set(doc.notes.map(n => fold(n.text)))
+    const index = new Index(doc.notes)
+    let id = io.nextId()
     const dateNow = today(ctx.env || process.env)
 
     for (const item of data.notes) {
@@ -127,7 +129,7 @@ export function syncImport({ home, project, rawInput = '', ctx = {} }) {
       existingKeys.add(key)
       const type = VALID_TYPES.has(item.type) ? item.type : 'f'
       const note = {
-        id: io.nextId(),
+        id: id++,
         type,
         pin: !!item.pin,
         date: typeof item.date === 'string' && /^\d{4}-\d\d-\d\d$/.test(item.date) ? item.date : dateNow,
@@ -136,9 +138,9 @@ export function syncImport({ home, project, rawInput = '', ctx = {} }) {
         links: [],
         after: [],
       }
-      const idx = new Index(doc.notes)
-      note.links = idx.recall(note.text).slice(0, 3).map(h => h.note.id)
+      note.links = index.recall(note.text).slice(0, 3).map(h => h.note.id)
       doc.notes.push(note)
+      index.add(note)
       added++
     }
 

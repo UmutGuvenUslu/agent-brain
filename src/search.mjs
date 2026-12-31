@@ -110,18 +110,33 @@ export const tune = (r, t) => { RECALL = r; TELLING = t } // only for bench/
 
 export class Index {
   constructor(notes) {
-    this.notes = notes
+    this.notes = []
     this.vocab = new Map() // word -> [note index, weight, note index, weight, ...]
-    this.terms = notes.map((n, i) => {
-      const t = new Map()
-      for (const w of words(n.text)) t.set(w, 1)
-      for (const l of n.detail) for (const w of words(l)) if (!t.has(w)) t.set(w, 0.6)
-      for (const [w, v] of t) {
-        const p = this.vocab.get(w)
-        if (p) p.push(i, v); else this.vocab.set(w, [i, v])
-      }
-      return t
-    })
+    this.terms = []
+    for (const n of notes) this.add(n)
+  }
+
+  /** Building the index is the slow part of saving, so a new note joins the one that is there. */
+  add(n) {
+    const i = this.notes.push(n) - 1
+    const t = new Map()
+    for (const w of words(n.text)) t.set(w, 1)
+    for (const l of n.detail) for (const w of words(l)) if (!t.has(w)) t.set(w, 0.6)
+    for (const [w, v] of t) {
+      const p = this.vocab.get(w)
+      if (p) p.push(i, v); else this.vocab.set(w, [i, v])
+    }
+    this.terms.push(t)
+  }
+
+  /** The few notes that can have the same words as a text, oldest first. */
+  holding(text) {
+    const lists = [...new Set(words(text))].map(w => this.vocab.get(w) || [])
+    if (!lists.length) return this.notes
+    const rarest = lists.reduce((a, b) => (b.length < a.length ? b : a))
+    const out = []
+    for (let k = 0; k < rarest.length; k += 2) out.push(this.notes[rarest[k]])
+    return out
   }
 
   /** Every word of this project that a query word may stand for. */

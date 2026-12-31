@@ -402,33 +402,37 @@ const sig = s => words(s, true).join(' ') || s.trim()
 const arrow = n => { const r = refs(n); return r.length ? ` ->${r.join(',')}` : '' }
 
 /** Links the agent gave, plus up to two notes that are clearly about the same thing. */
-function linksFor(notes, n, given) {
+function linksFor(notes, n, given, near = new Index(notes.filter(m => m.id !== n.id)).near(n)) {
   const ids = new Set(notes.map(m => m.id))
   const links = given.filter(l => ids.has(l) && l !== n.id)
   const known = new Set([...links, ...refs({ links: [], text: n.text }), n.id])
-  const others = notes.filter(m => m.id !== n.id)
   // With few notes every word looks common, so scores are lower.
-  const enough = others.length < 20 ? 0.12 : 0.16
-  for (const r of new Index(others).near(n).slice(0, 2)) if (r.score >= enough && !known.has(r.note.id)) links.push(r.note.id)
+  const enough = notes.filter(m => m.id !== n.id).length < 20 ? 0.12 : 0.16
+  for (const r of near.slice(0, 2)) if (r.score >= enough && !known.has(r.note.id)) links.push(r.note.id)
   return links
 }
 
 export function addNotes(doc, io, list, date, cmd) {
   const said = []
   let id = io.nextId()
+  let index = new Index(doc.notes)
   for (const n of list) {
-    const same = doc.notes.find(m => sig(m.text) === sig(n.text))
+    const key = sig(n.text)
+    const same = index.holding(n.text).find(m => sig(m.text) === key)
     if (same) {
       const more = n.detail.filter(l => !same.detail.includes(l))
       same.detail.push(...more)
+      if (more.length) index = new Index(doc.notes) // its words changed
       if (n.pin) same.pin = true
       said.push(`${more.length || n.pin ? 'added to' : 'already known as'} ${same.type}${same.id}`)
       continue
     }
-    const near = new Index(doc.notes).near(n)[0]
+    const close = index.near(n)
+    const near = close[0]
     const item = { id: id++, type: n.type, pin: n.pin, text: n.text, date, links: [], detail: n.detail, after: [] }
-    item.links = linksFor(doc.notes, item, n.links)
+    item.links = linksFor(doc.notes, item, n.links, close)
     doc.notes.push(item)
+    index.add(item)
     let s = `saved ${item.type}${item.id}${arrow(item)}`
     // Contradicting notes are worse than missing ones, so point at the twin.
     if (near && near.score >= SAME) s += `. Close to ${line(near.note, 18)}; if outdated: ${cmd} rm ${near.note.id}`

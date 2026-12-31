@@ -14,7 +14,7 @@ export function words(text, keepStop = false) {
   // Turkish and English apostrophe endings carry no meaning: API'nin, user's
   let prev = ''
   // and "don't" is not the Turkish word "don".
-  const clean = text.replace(/\b(?:do|does|did|is|are|was|were|has|have|had|ca|could|wo|would|should|must)n['’]t\b/gi, ' ').replace(/(?<=[\p{L}\p{N}])['’]\p{L}{1,5}(?!\p{L})/gu, '')
+  const clean = !/['’]/.test(text) ? text : text.replace(/\b(?:do|does|did|is|are|was|were|has|have|had|ca|could|wo|would|should|must)n['’]t\b/gi, ' ').replace(/(?<=[\p{L}\p{N}])['’]\p{L}{1,5}(?!\p{L})/gu, '')
   for (const w of clean.match(/[\p{L}\p{N}]+/gu) || []) {
     if (/[\u3040-\u30ff\u3400-\u9fff]/.test(w)) { // no spaces between words: use pairs
       if (w.length < 2) out.push(w)
@@ -25,6 +25,7 @@ export function words(text, keepStop = false) {
     if (f.length > 1 && (keepStop || !STOP.has(f))) out.push(f)
     if (CONCEPT.has(prev + f) && prev) out.push(prev + f) // "sign out" is also "signout"
     prev = f
+    if (/^[a-z]+$/.test(w)) continue // most words: nothing to take apart
     if (!/\p{Ll}\p{Lu}|\p{L}\p{N}|\p{N}\p{L}|\p{Lu}{2}\p{Ll}/u.test(w)) continue
     for (const p of w.match(/\p{Lu}+(?!\p{Ll})|\p{Lu}?\p{Ll}+|\p{N}+/gu) || []) {
       const q = fold(p)
