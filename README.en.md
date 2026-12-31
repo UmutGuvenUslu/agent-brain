@@ -287,6 +287,22 @@ When a decision changes, the agent corrects the old note and the previous text g
   <img src="docs/map-en-light.png" width="860" alt="brain view: linked decisions, bugs and facts on the left, a search box and the list of notes on the right">
 </picture>
 
+### Keeping the notes clean: tidy
+
+What spoils a memory over time is not how many notes it has, but how many are out of date. The agent relies on them, so a wrong note is worse than no note:
+
+- **An old decision leads the wrong way.** If "Payments with PayPal" is still there after you moved to Stripe, the agent may write code for it.
+- **A useless note takes the place of a useful one.** Only a limited number of notes is shown at the start of a session. If finished todos and repetitions fill that space, an important decision may be left out.
+- **Repetitions blur the search.** With three notes about one thing the agent reads all three and has to guess which one is valid.
+
+To clean up, tell the agent:
+
+> Use the tidy skill and clean up the notes
+
+It goes through all notes: merges those about the same thing, checks contradicting ones against the code, removes finished todos and facts that are no longer true, and shortens long notes. It asks you when it is not sure, and reports what changed. Removed notes are not deleted but go to the archive; `brain restore 12` brings one back.
+
+**When?** After a big change or a release, and whenever the agent acts on something outdated. It does not run by itself, because reading all notes costs tokens.
+
 ## Skills
 
 A skill is a short recipe with the steps of a job. Say "use the debug skill". The agent can also open a fitting one by itself.
@@ -304,7 +320,7 @@ A skill is a short recipe with the steps of a job. Say "use the debug skill". Th
 | `release` | ships a version safely |
 | `docs` | writes READMEs and documentation |
 | `handoff` | ends a session so that the next one can continue easily |
-| `tidy` | cleans up old, repeated and contradicting notes |
+| `tidy` | cleans up old, repeated and contradicting notes ([why it matters](#keeping-the-notes-clean-tidy)) |
 | `skillify` | turns steps that just worked into a new skill |
 
 For your own, say "make a skill called deploy out of what we just did", or write it by hand:
@@ -455,13 +471,13 @@ The measurements use notes nobody looked at while the search was built: 4 made u
 
 Two display rules changed after the first run: a weak answer now asks for other words, and suggestions show up to 6 lines instead of 3. In the first run suggestions were at 15/32, the other results were the same. The word list was not changed to fit this data. `node bench/run.mjs heldout` reproduces the table.
 
-**Speed.** On an Apple M5 with Node 26, in milliseconds. Node's own start is added to every command, 134 ms on this computer.
+**Speed.** On an Apple M5 with Node 26, in milliseconds. Node's own start is added to every command, 127 ms on this computer.
 
 | Notes | Connect | Search | Message hook | Save |
 |--:|--:|--:|--:|--:|
-| 100 | 30 | 29 | 33 | 29 |
-| 1,000 | 39 | 44 | 49 | 37 |
-| 10,000 | 66 | 151 | 159 | 123 |
+| 100 | 33 | 31 | 40 | 34 |
+| 1,000 | 46 | 46 | 57 | 54 |
+| 10,000 | 71 | 156 | 163 | 163 |
 
 Tokens on this page were counted with OpenAI's `o200k_base`; other models differ a little. They are the texts of the memory itself. The agent's thinking and the commands it writes cost tokens too.
 

@@ -283,6 +283,22 @@ Bir karar değişince ajan eski notu düzeltir, eskisi arşive gider. Aynı not 
   <img src="docs/map-tr-light.png" width="860" alt="brain view: solda birbirine bağlı kararlar, hatalar ve bilgiler, sağda arama kutusu ve not listesi">
 </picture>
 
+### Notları temiz tutmak: tidy
+
+Belleği zamanla bozan şey notların çokluğu değil, eskimesidir. Ajan notlara güvenir, bu yüzden yanlış bir not hiç not olmamasından kötüdür:
+
+- **Eski karar yanlış yola götürür.** "Ödeme iyzico ile" notu Stripe'a geçtikten sonra da duruyorsa ajan ona göre kod yazabilir.
+- **Gereksiz not, gereklinin yerini alır.** Oturum başında yalnız sınırlı sayıda not gösterilir. Bitmiş işler ve tekrarlar o yeri doldurursa önemli bir karar dışarıda kalabilir.
+- **Tekrarlar aramayı bulandırır.** Aynı konuda üç not varsa ajan üçünü de okur, hangisinin geçerli olduğunu tahmin etmek zorunda kalır.
+
+Temizlik için ajana şunu söyle:
+
+> tidy skill'ini kullan, notları temizle
+
+Ajan bütün notları gözden geçirir: aynı konudakileri birleştirir, çelişenleri kodla karşılaştırır, bitmiş işleri ve artık geçerli olmayan bilgileri kaldırır, uzun notları kısaltır. Emin olamadığını sana sorar, sonunda ne değiştiğini yazar. Kaldırılan notlar silinmez, arşive gider; `brain restore 12` geri getirir.
+
+**Ne zaman?** Büyük bir değişiklikten ya da sürümden sonra ve ajan eski bir bilgiyle hareket ettiğinde. Kendiliğinden çalışmaz, çünkü bütün notları okumak token harcar.
+
 ## Skill'ler
 
 Skill, bir işin adımlarını anlatan kısa bir tariftir. "debug skill'ini kullan" demen yeter. Ajan, işe uyan skill'i kendisi de açabilir.
@@ -300,7 +316,7 @@ Skill, bir işin adımlarını anlatan kısa bir tariftir. "debug skill'ini kull
 | `release` | sürümü güvenle yayına alır |
 | `docs` | README ve belge yazar |
 | `handoff` | oturumu kapatır, sonrakinin kolayca sürdürmesini sağlar |
-| `tidy` | eski, tekrarlanan ve çelişen notları temizler |
+| `tidy` | eski, tekrarlanan ve çelişen notları temizler ([neden önemli?](#notları-temiz-tutmak-tidy)) |
 | `skillify` | az önce işe yarayan adımları yeni bir skill yapar |
 
 Kendi skill'in için "az önce yaptığımızı deploy adında skill yap" de ya da elle yaz:
@@ -452,13 +468,13 @@ Her şey ev klasöründeki `~/.agent-brain` içinde, okunabilir Markdown dosyala
 
 İlk ölçümden sonra iki gösterim kuralı değişti: zayıf cevap artık başka kelime denemeyi söylüyor, öneri de 3 yerine 6 satıra kadar gösteriyor. İlk ölçümde öneri 15/32 idi, öteki sonuçlar aynıydı. Kelime listesi bu verilere göre değiştirilmedi. Tablodaki sonuçları `node bench/run.mjs heldout` yeniden üretir.
 
-**Hız.** Apple M5 ve Node 26 ile, milisaniye olarak. Her komuta Node'un kendi açılışı da eklenir, bu bilgisayarda 134 ms.
+**Hız.** Apple M5 ve Node 26 ile, milisaniye olarak. Her komuta Node'un kendi açılışı da eklenir, bu bilgisayarda 127 ms.
 
 | Not sayısı | Bağlanma | Arama | Mesaj hook'u | Kaydetme |
 |--:|--:|--:|--:|--:|
-| 100 | 30 | 29 | 33 | 29 |
-| 1.000 | 39 | 44 | 49 | 37 |
-| 10.000 | 66 | 151 | 159 | 123 |
+| 100 | 33 | 31 | 40 | 34 |
+| 1.000 | 46 | 46 | 57 | 54 |
+| 10.000 | 71 | 156 | 163 | 163 |
 
 Bu sayfadaki token sayıları OpenAI'ın `o200k_base` sayacıyla ölçüldü, başka modellerde biraz değişir. Hepsi belleğin kendi metinleridir. Ajanın düşünmesi ve komutu yazması ayrıca token harcar.
 
