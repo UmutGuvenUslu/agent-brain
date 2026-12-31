@@ -1,0 +1,7 @@
+{
+  "name": "agent-brain",
+  "version": "1.0.0",
+  "description": "Shows /yardim, /harita and /sync of agent-brain as normal lines in Claude Code, without calling the model.",
+  "author": { "name": "agent-brain" },
+  "license": "MIT"
+}

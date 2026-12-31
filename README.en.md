@@ -69,7 +69,7 @@ The command shows the agent the memory of the project. The same output tells it 
 
 | Tool | File | What is added |
 |---|---|---|
-| Claude Code | `~/.claude/settings.json`<br>`~/.claude/commands/` | two hooks, permission for `brain` commands<br>`/yardim` and `/brain-help` |
+| Claude Code | `~/.claude/settings.json`<br>`~/.claude/commands/`<br>`~/.claude/skills/agent-brain/` | two hooks, permission for `brain` commands<br>`/yardim` and `/brain-help`<br>a mod that shows the answers of `/brain-help`, `/brain-view` and `/sync` |
 | Codex | `~/.codex/hooks.json`<br>`~/.codex/config.toml`<br>`~/.codex/rules/agent-brain.rules`<br>`~/.codex/skills/` | two hooks<br>write access to the folder `~/.agent-brain`<br>permission for `brain` commands<br>`$yardim` and `$brain-help` |
 | Antigravity | `~/.gemini/config/hooks.json`<br>`~/.gemini/antigravity-cli/settings.json` | two hooks<br>write access to the folder `~/.agent-brain` (only if `agy` is installed) |
 | Gemini CLI | `~/.gemini/settings.json`<br>`~/.gemini/commands/` | two hooks<br>`/yardim` and `/brain-help` |
@@ -312,9 +312,9 @@ FEATURES
 • Connecting: a new session reads the most important notes of the project: about 400 tokens, however many notes there are. …
 ```
 
-Claude Code shows the answer to a message that a hook stopped as a warning line. It looks like an error but is none: hooks have no other way to show text there.
+In Claude Code type `/brain-help`, `/brain-view` and `/sync`. `brain setup` puts a small mod there; the answer is a normal line and does not go to the model. The mod works from Claude Code 2.1.287 on (2.1.286 in the desktop app). Without the `/`, or with an older version, the hook answers and Claude Code shows it like a warning. It looks like an error but is none.
 
-`/brain-view` and `/sync` work too, but some tools reject commands that start with `/` and that they do not know before asking any hook. Without the `/` it is the same in every tool.
+In the other tools type `brain view` and `brain sync`. Some of them reject commands that start with `/` and that they do not know before asking any hook.
 
 For `/brain-help` the tools differ:
 

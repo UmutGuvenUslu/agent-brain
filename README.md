@@ -69,7 +69,7 @@ Ajan bu komutla projenin belleğini okur. Notları nasıl arayacağını ve kayd
 
 | Araç | Dosya | Eklenen |
 |---|---|---|
-| Claude Code | `~/.claude/settings.json`<br>`~/.claude/commands/` | iki hook, `brain` komutlarına izin<br>`/yardim` ve `/brain-help` |
+| Claude Code | `~/.claude/settings.json`<br>`~/.claude/commands/`<br>`~/.claude/skills/agent-brain/` | iki hook, `brain` komutlarına izin<br>`/yardim` ve `/brain-help`<br>`/yardim`, `/harita` ve `/sync` cevaplarını gösteren mod |
 | Codex | `~/.codex/hooks.json`<br>`~/.codex/config.toml`<br>`~/.codex/rules/agent-brain.rules`<br>`~/.codex/skills/` | iki hook<br>`~/.agent-brain` klasörüne yazma izni<br>`brain` komutlarına izin<br>`$yardim` ve `$brain-help` |
 | Antigravity | `~/.gemini/config/hooks.json`<br>`~/.gemini/antigravity-cli/settings.json` | iki hook<br>`~/.agent-brain` klasörüne yazma izni (yalnız `agy` kuruluysa) |
 | Gemini CLI | `~/.gemini/settings.json`<br>`~/.gemini/commands/` | iki hook<br>`/yardim` ve `/brain-help` |
@@ -308,9 +308,9 @@ Son durum: Ödeme ve stok bitti, testler geçiyor. İade ekranı yarım: src/ret
 • Bağlanma: oturum açılınca projenin en önemli notları okunur; kaç not olursa olsun yaklaşık 400 token. …
 ```
 
-Claude Code, hook'un durdurduğu mesajın cevabını uyarı satırı olarak gösterir. Hata gibi görünse de sorun yoktur: hook'lara başka bir görünüm sunmuyor.
+Claude Code'da `/yardim`, `/harita` ve `/sync` yaz. `brain setup` oraya küçük bir mod kurar; cevap normal bir satır olarak çıkar ve modele gitmez. Mod, Claude Code 2.1.287 ve üstünde çalışır (masaüstü uygulamasında 2.1.286). `/` olmadan yazarsan ya da sürümün eskiyse cevabı hook verir ve Claude Code onu uyarı satırı gibi gösterir. Hata gibi görünse de sorun yoktur.
 
-`/harita` ve `/sync` de çalışır, ama `/` ile başlayan ve tanımadığı komutları hook'a sormadan reddeden araçlar var. `/` olmadan yazmak her araçta aynıdır.
+Öteki araçlarda `brain harita` ve `brain sync` yaz. `/` ile başlayan ve tanımadığı komutları hook'a sormadan reddeden araçlar var.
 
 Araçlar `/yardim` konusunda farklı davranıyor:
 

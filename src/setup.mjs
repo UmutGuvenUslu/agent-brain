@@ -123,20 +123,40 @@ function own(file, text, undo) {
   return old === text ? { file, same: true } : old === null || mine ? { file, next: text } : { file, skip: 'yours, so it was left alone' }
 }
 
+/**
+ * The mod for Claude Code. In ~/.claude/skills it loads in every session, from
+ * version 2.1.287 on; older ones ignore it and show the answer of the hook.
+ */
+const MOD = path.join(path.dirname(path.dirname(ENTRY)), 'mod')
+const MOD_FILES = ['.claude-plugin/plugin.json', 'hooks/hooks.json', 'hooks/register.mjs']
+function mod(dir, undo) {
+  let name = ''
+  try { name = JSON.parse(read(path.join(dir, MOD_FILES[0]))).name } catch {}
+  const mine = name === 'agent-brain'
+  // Claude Code writes files of its own into the folder, so undo takes the whole folder.
+  if (undo) return [mine ? { file: dir, next: '', folder: true } : { file: dir, same: true }]
+  if (!mine && fs.existsSync(dir)) return [{ file: dir, skip: 'yours, so it was left alone' }]
+  return MOD_FILES.map(f => {
+    const file = path.join(dir, ...f.split('/'))
+    const next = read(path.join(MOD, ...f.split('/')))
+    return read(file) === next ? { file, same: true } : { file, next, ours: true }
+  })
+}
+
 /** /yardim and /brain-help. Hidden from the model, so they cost nothing in other messages. */
 const commands = (dir, ending, text, undo) => Object.entries(COMMANDS).map(([name, c]) => own(path.join(dir, name + ending), text(name, c), undo))
 const head = (...fields) => `---\n${fields.join('\n')}\n---\n`
 
 const AGENTS = {
   claude: {
-    label: 'Claude Code', dir: '.claude', what: 'hooks: load memory at start, recall on each message, /yardim; allow brain commands',
+    label: 'Claude Code', dir: '.claude', what: 'hooks: load memory at start, recall on each message; a mod for /yardim /harita /sync; allow brain commands',
     plan: ({ at, env, undo, cmd }) => [json(at('.claude', 'settings.json'), d => {
       const command = hookCommand('claude', env)
       // On resume the earlier text is still in the conversation, so do not pay twice.
       groups(d, 'SessionStart', { matcher: 'startup|clear|compact', hooks: [{ type: 'command', command, timeout: 10 }] }, undo)
       groups(d, 'UserPromptSubmit', { hooks: [{ type: 'command', command, timeout: 10 }] }, undo)
       allow(d, [`Bash(${cmd})`, ...CALLS.map(v => `Bash(${cmd} ${v} *)`)], undo)
-    }), ...commands(at('.claude', 'commands'), '.md', (_, c) => `${head(`description: ${JSON.stringify(c.about)}`, 'disable-model-invocation: true')}\n${c.body}\n`, undo)],
+    }), ...commands(at('.claude', 'commands'), '.md', (_, c) => `${head(`description: ${JSON.stringify(c.about)}`, 'disable-model-invocation: true')}\n${c.body}\n`, undo), ...mod(at('.claude', 'skills', 'agent-brain'), undo)],
   },
   codex: {
     label: 'Codex (CLI, IDE and ChatGPT desktop)', dir: '.codex', what: 'hooks as above, $yardim; let brain commands save although Codex runs in a sandbox',
@@ -248,6 +268,7 @@ export async function setup({ args, ctx, home, fail }) {
 
   if (!undo) fs.mkdirSync(home, { recursive: true, mode: 0o700 }) // hooks remember here what a session has seen
   for (const c of todo) {
+    if (c.folder) { fs.rmSync(c.file, { recursive: true, force: true }); continue }
     if (c.next === '') {
       fs.rmSync(c.file, { force: true })
       fs.rmSync(`${c.file}.before-brain`, { force: true })
@@ -258,7 +279,7 @@ export async function setup({ args, ctx, home, fail }) {
     // Agents may keep settings behind a symlink; follow it instead of replacing it.
     let file = c.file
     try { file = fs.realpathSync(c.file) } catch {}
-    if (!undo && fs.existsSync(file) && !fs.existsSync(`${file}.before-brain`)) fs.copyFileSync(file, `${file}.before-brain`)
+    if (!undo && !c.ours && fs.existsSync(file) && !fs.existsSync(`${file}.before-brain`)) fs.copyFileSync(file, `${file}.before-brain`)
     const mode = fs.existsSync(file) ? fs.statSync(file).mode & 0o777 : 0o600
     write(file, c.next)
     try { fs.chmodSync(file, mode) } catch {}

@@ -47,6 +47,7 @@ test('setup shows a plan first, applies it once, and undo leaves no trace', asyn
 
   assert.match(await w.brain(w.userHome, 'setup', '--undo', '--yes'), /Undone/)
   assert.deepEqual(all(w.userHome), before)
+  assert.ok(!fs.existsSync(path.join(w.userHome, '.claude', 'skills', 'agent-brain')))
   assert.ok(!fs.existsSync(path.join(w.userHome, '.codex', 'skills', 'yardim')))
   assert.doesNotMatch(await w.brain(w.userHome, 'setup', '--undo', '--yes'), /^-/m)
 })
@@ -57,6 +58,26 @@ test('a command of the same name that is not ours stays', async t => {
   assert.match(await w.brain(w.userHome, 'setup', '--yes'), /^! Claude Code: .*yardim\.md is yours, so it was left alone$/m)
   await w.brain(w.userHome, 'setup', '--undo', '--yes')
   assert.equal(fs.readFileSync(file, 'utf8'), 'My own command')
+})
+
+test('the mod for Claude Code: updated in place, removed as a whole, never over a folder of yours', async t => {
+  const w = world(t)
+  const dir = path.join(w.dir('.claude'), 'skills', 'agent-brain')
+  const code = path.join(dir, 'hooks', 'register.mjs')
+  await w.brain(w.userHome, 'setup', 'claude', '--yes')
+  const now = fs.readFileSync(code, 'utf8')
+  fs.writeFileSync(code, '// an older version')
+  assert.match(await w.brain(w.userHome, 'setup', 'claude', '--yes'), /^ {4}change .*register\.mjs$/m)
+  assert.equal(fs.readFileSync(code, 'utf8'), now)
+  assert.ok(!fs.existsSync(`${code}.before-brain`))
+  w.file(path.join(dir, '.claude-plugin', 'types', 'x.d.ts'), 'written by Claude Code')
+  await w.brain(w.userHome, 'setup', 'claude', '--undo', '--yes')
+  assert.ok(!fs.existsSync(dir))
+
+  const mine = w.file(path.join(dir, 'SKILL.md'), 'my own skill')
+  assert.match(await w.brain(w.userHome, 'setup', 'claude', '--yes'), /^! Claude Code: .*skills.agent-brain is yours, so it was left alone$/m)
+  await w.brain(w.userHome, 'setup', 'claude', '--undo', '--yes')
+  assert.equal(fs.readFileSync(mine, 'utf8'), 'my own skill')
 })
 
 test('undo also removes our commands of an older version', async t => {
