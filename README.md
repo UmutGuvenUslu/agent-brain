@@ -20,10 +20,12 @@ Claude Code'da verdiğin kararı, yarın Codex'te açtığın yeni oturum da bil
 - **Öneri:** "başka projede buna benzer bir sorun oldu mu?" diye sorarsan öteki projelere de bakılır. Sormazsan bakılmaz.
 - **Bağlı notlar:** aynı konudaki kararlar ve hatalar birbirine kendiliğinden bağlanır.
 - **Skill'ler:** 13 hazır skill gelir, yenisini tek cümleyle yaptırırsın.
+- **Harita:** sohbette `brain harita` yazınca notların haritası tarayıcıda açılır, 0 token harcar.
+- **Bilgisayarlar arası:** `brain sync` notları tek bir koda çevirir, öteki bilgisayarda birleştirir. Sunucu ve hesap gerekmez.
 - **`/yardim`:** bütün sistemi anlatır, modele hiç gitmez, 0 token harcar.
 - **Sade:** düz Markdown dosyaları. Sunucu, hesap, veritabanı ve ek paket yok. macOS, Linux ve Windows'ta çalışır.
 
-**İçindekiler:** [Kurulum](#kurulum) · [Bir örnek](#bir-örnek) · [Hangi araç nasıl bağlanır?](#hangi-araç-nasıl-bağlanır) · [Neden bu kadar az token?](#neden-bu-kadar-az-token) · [Projeler nasıl ayrı kalır?](#projeler-nasıl-ayrı-kalır) · [Başka projelerden öneri](#başka-projelerden-öneri) · [Notlar ve bağlantılar](#notlar-ve-bağlantılar) · [Skill'ler](#skilller) · [Hook'lar ve /yardim](#hooklar-ve-yardim) · [Web sohbetleri](#terminali-olmayan-sohbetler) · [Komutlar](#komutlar) · [Veriler ve gizlilik](#veriler-ve-gizlilik) · [Ölçümler](#ne-kadar-iyi-çalışıyor) · [Sınırlar](#sınırlar)
+**İçindekiler:** [Kurulum](#kurulum) · [Bir örnek](#bir-örnek) · [Hangi araç nasıl bağlanır?](#hangi-araç-nasıl-bağlanır) · [Neden bu kadar az token?](#neden-bu-kadar-az-token) · [Projeler nasıl ayrı kalır?](#projeler-nasıl-ayrı-kalır) · [Başka projelerden öneri](#başka-projelerden-öneri) · [Notlar ve bağlantılar](#notlar-ve-bağlantılar) · [Skill'ler](#skilller) · [Hook'lar ve /yardim](#hooklar-ve-yardim) · [Bilgisayarlar arası](#başka-bilgisayara-taşımak) · [Web sohbetleri](#terminali-olmayan-sohbetler) · [Komutlar](#komutlar) · [Veriler ve gizlilik](#veriler-ve-gizlilik) · [Ölçümler](#ne-kadar-iyi-çalışıyor) · [Sınırlar](#sınırlar)
 
 ## Kurulum
 
@@ -244,7 +246,7 @@ Stripe aynı olayı 3 güne kadar yeniden gönderebiliyor. Kontrol src/webhooks/
 
 Bir karar değişince ajan eski notu düzeltir, eskisi arşive gider. Aynı not iki kez kaydedilmez. Çok benzeyen bir not varsa ajan uyarılır ki çelişen iki karar yan yana durmasın.
 
-`brain view` notları ve bağlantılarını tarayıcıda gösterir. Sayfa kendi başına çalışır, internete bağlanmaz.
+`brain harita` (ya da `brain view`) notları ve bağlantılarını tarayıcıda gösterir. Terminalde de sohbette de yazabilirsin; sohbette hook açar, mesaj modele gitmez. Sayfa kendi başına çalışır, internete bağlanmaz.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/map-tr-dark.png">
@@ -288,6 +290,8 @@ Hook, aracın belirli anlarda kendiliğinden çalıştırdığı küçük bir pr
 | Başlangıç | yeni oturum açılınca, sohbet temizlenince ya da özetlenince | belleği yükler |
 | Mesaj | her mesajında | ilgili not varsa ekler; altı mesaj boyunca bir şey kaydedilmediyse ajana tek satırla hatırlatır (18 token) |
 | Yardım | `/yardim` yazınca | sistemi anlatır, mesajını modele göndermez |
+| Harita | `brain harita` yazınca | not haritasını tarayıcıda açar, mesajını modele göndermez |
+| Sync | `brain sync` ya da `brain sync get KOD` yazınca | notları koda çevirir ya da gelen kodu birleştirir, mesajını modele göndermez |
 
 `/yardim` her özelliği, her skill'i ve her komutu birer satırla anlatır. Kendi yazdığın skill'ler de listede çıkar. Metni hook gösterir ve mesajı orada durdurur: modele istek gitmez, metin sonraki mesajlara da eklenmez. İngilizcesi `/brain-help`.
 
@@ -304,7 +308,11 @@ Son durum: Ödeme ve stok bitti, testler geçiyor. İade ekranı yarım: src/ret
 • Bağlanma: oturum açılınca projenin en önemli notları okunur; kaç not olursa olsun yaklaşık 400 token. …
 ```
 
-Araçlar bu konuda farklı davranıyor:
+Claude Code, hook'un durdurduğu mesajın cevabını uyarı satırı olarak gösterir. Hata gibi görünse de sorun yoktur: hook'lara başka bir görünüm sunmuyor.
+
+`/harita` ve `/sync` de çalışır, ama `/` ile başlayan ve tanımadığı komutları hook'a sormadan reddeden araçlar var. `/` olmadan yazmak her araçta aynıdır.
+
+Araçlar `/yardim` konusunda farklı davranıyor:
 
 | Araç | Yaz | Durum |
 |---|---|---|
@@ -314,6 +322,19 @@ Araçlar bu konuda farklı davranıyor:
 | ChatGPT masaüstü (Codex) | listeden `/yardim` | belgesine göre, denenmedi |
 | Gemini CLI, Cursor | `/yardim` | belgelerine göre, denenmedi |
 | Copilot CLI, OpenCode, web sohbetleri | terminalde `brain yardim` | Copilot CLI hook'un yazdığı metni göstermiyor, OpenCode hook yerine eklenti istiyor, web sohbetlerinde hook yok |
+
+## Başka bilgisayara taşımak
+
+İki bilgisayarda da agent-brain kurulu ve projede `brain accept` yazılmış olmalı.
+
+1. Birinci bilgisayarda, proje klasöründe `brain sync` yaz. Projenin notları `BRAIN1:` ile başlayan tek bir koda dönüşür ve panoya kopyalanır.
+2. Öteki bilgisayarda, aynı projenin klasöründe `brain sync get KOD` yaz. Kod panodaysa yalnız `brain sync get` de olur.
+
+İkisini de sohbette yazabilirsin; o zaman hook çalışır ve kod modele gitmez. Kod uzunsa dosya kullan: `brain sync --file` bir `PROJE.brain` dosyası yazar, `brain sync get PROJE.brain` onu okur.
+
+- Aynı metinli notlar ikinci kez eklenmez, oradaki notlar silinmez. "Son durum" için tarihi yeni olan kalır.
+- Notlar, ayrıntıları ve son durum taşınır. Arşiv, skill'ler ve her projede geçerli tercihler taşınmaz. Notlar yeni numara alır, bağlantılar orada yeniden kurulur.
+- Kod şifreli değildir, yalnız sıkıştırılmıştır: eline geçiren herkes notlarını okuyabilir. Herkese açık bir yere yapıştırma.
 
 ## Terminali olmayan sohbetler
 
@@ -341,7 +362,8 @@ Bunları ajan kendisi kullanır. Terminalde sen de yazabilirsin:
 | `brain me '…'` | her projede geçerli tercih ekler |
 | `brain suggest KELİME` | öteki projelerde arar |
 | `brain skill` · `skill AD` · `skill new AD` | skill'leri listeler · açar · oluşturur |
-| `brain view` | haritayı açar |
+| `brain harita` · `view` | haritayı açar |
+| `brain sync` · `sync get KOD` | notları başka bilgisayara taşır · orada birleştirir |
 | `brain projects` · `init AD` · `rename AD` · `private on` | projeleri yönetir |
 | `brain setup` · `setup --undo` | araçları bağlar · geri alır |
 | `brain pack` · `paste` · `mcp config` | terminali olmayan uygulamalar |
@@ -369,7 +391,7 @@ Her şey ev klasöründeki `~/.agent-brain` içinde, okunabilir Markdown dosyala
 - Program internete bağlanmaz, kullanım verisi toplamaz.
 - Ajanın okuduğu notlar, konuşmanın geri kalanı gibi o aracın yapay zekâ sağlayıcısına gider.
 - Şifre, API anahtarı ve token'a benzeyen metinler kaydedilmez. Kontrol bilinen biçimlere bakar, her sırrı yakalayacağına güvenme.
-- Başka bilgisayarda da kullanmak için klasörü özel bir git deposunda veya bulut klasöründe tut. Yeri farklıysa `BRAIN_HOME` ortam değişkeniyle göster. Uzak deposu olan projeler orada da tanınır.
+- Notları ara sıra taşımak için [`brain sync`](#başka-bilgisayara-taşımak) yeter. İki bilgisayar hep aynı kalsın istersen klasörü özel bir git deposunda veya bulut klasöründe tut. Yeri farklıysa `BRAIN_HOME` ortam değişkeniyle göster. Uzak deposu olan projeler orada da tanınır.
 
 ## Ne kadar iyi çalışıyor?
 

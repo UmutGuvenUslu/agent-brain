@@ -20,10 +20,12 @@ A decision you make in Claude Code is known in the session you open in Codex tom
 - **Suggestions:** ask "did we have something like this in another project?" and the other projects are searched too. Never without asking.
 - **Linked notes:** decisions and bugs about the same thing are linked by themselves.
 - **Skills:** 13 come with it, and one sentence makes a new one.
+- **Map:** type `brain view` in a chat and the map of your notes opens in the browser, for 0 tokens.
+- **Between computers:** `brain sync` turns the notes into one code and merges them on the other computer. No server, no account.
 - **`/brain-help`:** explains the whole system, never reaches the model and costs 0 tokens.
 - **Simple:** plain Markdown files. No server, account, database or extra package. Runs on macOS, Linux and Windows.
 
-**Contents:** [Installation](#installation) · [An example](#an-example) · [How each tool connects](#how-each-tool-connects) · [Why so few tokens?](#why-so-few-tokens) · [How projects stay apart](#how-projects-stay-apart) · [Suggestions](#suggestions-from-other-projects) · [Notes and links](#notes-and-links) · [Skills](#skills) · [Hooks and /brain-help](#hooks-and-brain-help) · [Web chats](#chats-without-a-terminal) · [Commands](#commands) · [Data and privacy](#data-and-privacy) · [Measurements](#how-well-does-it-work) · [Limits](#limits)
+**Contents:** [Installation](#installation) · [An example](#an-example) · [How each tool connects](#how-each-tool-connects) · [Why so few tokens?](#why-so-few-tokens) · [How projects stay apart](#how-projects-stay-apart) · [Suggestions](#suggestions-from-other-projects) · [Notes and links](#notes-and-links) · [Skills](#skills) · [Hooks and /brain-help](#hooks-and-brain-help) · [Between computers](#moving-to-another-computer) · [Web chats](#chats-without-a-terminal) · [Commands](#commands) · [Data and privacy](#data-and-privacy) · [Measurements](#how-well-does-it-work) · [Limits](#limits)
 
 ## Installation
 
@@ -248,7 +250,7 @@ Stripe may send the same event again for up to 3 days. The check is in src/webho
 
 When a decision changes, the agent corrects the old note and the previous text goes to the archive. The same note is never saved twice. If a very similar one exists, the agent is told, so that two contradicting decisions do not end up side by side.
 
-`brain view` shows the notes and their links in the browser. The page works on its own and does not connect to the internet.
+`brain view` shows the notes and their links in the browser. You can type it in a terminal or in a chat; in a chat a hook opens the map and the message never reaches the model. The page works on its own and does not connect to the internet.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/map-en-dark.png">
@@ -292,6 +294,8 @@ A hook is a small program that a tool starts by itself at certain moments. Runni
 | Start | a new session, after clearing or summarizing the chat | loads the memory |
 | Message | with every message of yours | adds a related note if there is one; if nothing was saved for six messages, reminds the agent in one line (18 tokens) |
 | Help | you type `/brain-help` | explains the system and keeps your message away from the model |
+| Map | you type `brain view` | opens the map of the notes in the browser and keeps your message away from the model |
+| Sync | you type `brain sync` or `brain sync get CODE` | turns the notes into a code or merges the one you got, and keeps your message away from the model |
 
 `/brain-help` explains every feature, skill and command in one line each. Skills you wrote yourself are listed too. The hook shows the text and stops the message right there: no request goes to the model, and the text is not added to later messages either. In Turkish it is `/yardim`.
 
@@ -308,7 +312,11 @@ FEATURES
 • Connecting: a new session reads the most important notes of the project: about 400 tokens, however many notes there are. …
 ```
 
-The tools differ here:
+Claude Code shows the answer to a message that a hook stopped as a warning line. It looks like an error but is none: hooks have no other way to show text there.
+
+`/brain-view` and `/sync` work too, but some tools reject commands that start with `/` and that they do not know before asking any hook. Without the `/` it is the same in every tool.
+
+For `/brain-help` the tools differ:
 
 | Tool | Type | State |
 |---|---|---|
@@ -318,6 +326,20 @@ The tools differ here:
 | ChatGPT desktop (Codex) | `/brain-help` from the list | by its documentation, not tried |
 | Gemini CLI, Cursor | `/brain-help` | by their documentation, not tried |
 | Copilot CLI, OpenCode, web chats | `brain guide` in a terminal | Copilot CLI does not show what a hook writes, OpenCode wants a plugin instead of a hook, web chats have no hooks |
+
+## Moving to another computer
+
+Both computers need agent-brain, and `brain accept` in the project.
+
+1. On the first computer, run `brain sync` in the project folder. The notes of the project become one code that starts with `BRAIN1:`, and it is copied to the clipboard.
+2. On the other computer, run `brain sync get CODE` in the folder of the same project. If the code is on the clipboard, `brain sync get` is enough.
+
+You can type both in a chat; then a hook does the work and the code does not go to the model. If the code is long, use a file: `brain sync --file` writes `PROJECT.brain`, and `brain sync get PROJECT.brain` reads it.
+
+- Notes with the same text are not added twice, and notes that are already there are not removed. Of the two "now" texts, the one with the newer date stays.
+- Notes, their details and the "now" text are carried over. The archive, skills and your preferences for every project are not. The notes get new numbers, and links are made anew.
+- The code is only compressed, not encrypted: whoever has it can read your notes. Do not paste it in a public place.
+- The answers of `brain sync` are in Turkish for now.
 
 ## Chats without a terminal
 
@@ -346,6 +368,7 @@ The agent uses these by itself. You can type them in a terminal too:
 | `brain suggest WORDS` | searches the other projects |
 | `brain skill` · `skill NAME` · `skill new NAME` | lists · opens · creates skills |
 | `brain view` | opens the map |
+| `brain sync` · `sync get CODE` | carries the notes to another computer · merges them there |
 | `brain projects` · `init NAME` · `rename NAME` · `private on` | manages projects |
 | `brain setup` · `setup --undo` | connects the tools · disconnects them |
 | `brain pack` · `paste` · `mcp config` | apps without a terminal |
@@ -371,7 +394,7 @@ Everything is kept in `~/.agent-brain` in your home folder, as readable Markdown
 - The program does not connect to the internet and collects no usage data.
 - Notes an agent reads go to the AI provider of that tool, like the rest of the conversation.
 - Text that looks like a password, an API key or a token is not saved. The check knows common formats; do not rely on it to catch every secret.
-- To use the memory on another computer, keep the folder in a private git repository or a cloud folder. If it lies elsewhere, point to it with the environment variable `BRAIN_HOME`. Projects with a remote repository are recognized there too.
+- To move notes now and then, [`brain sync`](#moving-to-another-computer) is enough. To keep two computers the same all the time, keep the folder in a private git repository or a cloud folder. If it lies elsewhere, point to it with the environment variable `BRAIN_HOME`. Projects with a remote repository are recognized there too.
 
 ## How well does it work?
 
