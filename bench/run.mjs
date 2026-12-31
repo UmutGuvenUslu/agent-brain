@@ -28,6 +28,7 @@ if (what === 'speed') speed(); else await quality(data(what))
 async function quality(D) {
   const at = {} // key of a note in the data -> its number in the brain
   for (const [name, p] of Object.entries(D.projects)) {
+    await brain(name, ['accept'])
     const out = (await brain(name, ['add', ...p.notes.flatMap(n => n.detail ? [`${n.type}: ${n.text}`, n.detail] : [`${n.type}: ${n.text}`])])).split('\n')
     p.notes.forEach((n, i) => { at[n.k] = +/^(?:saved|already known as|added to) \w(\d+)/.exec(out[i])[1] })
   }
@@ -102,7 +103,7 @@ function speed() {
     const runs = []
     for (let i = 0; i < 7; i++) {
       const t = performance.now()
-      const p = spawnSync(process.execPath, args, { cwd, input, encoding: 'utf8', env: { ...process.env, BRAIN_HOME: home } })
+      const p = spawnSync(process.execPath, args.map(a => a.replace('RUN', `run${i}`)), { cwd, input, encoding: 'utf8', env: { ...process.env, BRAIN_HOME: home } })
       if (p.status) throw new Error(p.stderr)
       runs.push(performance.now() - t)
     }
@@ -118,7 +119,7 @@ function speed() {
     fs.mkdirSync(path.dirname(file), { recursive: true })
     fs.writeFileSync(file, `# x\n\n${Array.from({ length: n }, (_, i) => { const x = lines[i % lines.length]; return `- ${i + 1} ${x.type} ${x.text}${i < lines.length ? '' : ` part${i % 977} zone${i % 389}`} (2026-01-01)` }).join('\n')}\n`)
     const message = JSON.stringify({ session_id: 's', cwd, hook_event_name: 'UserPromptSubmit', prompt: 'production throws P2024 again during the sale, can you look into the pool?' })
-    const cells = [['connect', [ENTRY]], ['find', [ENTRY, 'find', 'stripe webhook twice']], ['hook', [ENTRY, 'hook', 'claude'], message], ['add', [ENTRY, 'add', `f: speed test ${n}`]]]
+    const cells = [['connect', [ENTRY]], ['find', [ENTRY, 'find', 'stripe webhook twice']], ['hook', [ENTRY, 'hook', 'claude'], message], ['add', [ENTRY, 'add', `f: speed test RUN of ${n}`]]]
     console.log(`  ${String(n).padStart(6)} notes  ${cells.map(([k, a, i]) => `${k} +${Math.max(0, ms(a, cwd, i) - node).toFixed(0)} ms`).join('   ')}`)
   }
 }
