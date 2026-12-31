@@ -25,7 +25,7 @@ A decision you make in Claude Code is known in the session you open in Codex tom
 - **`/brain-help`:** explains the whole system, never reaches the model and costs 0 tokens.
 - **Simple:** plain Markdown files. No server, account, database or extra package. Runs on macOS, Linux and Windows.
 
-**Contents:** [Installation](#installation) · [An example](#an-example) · [How each tool connects](#how-each-tool-connects) · [Why so few tokens?](#why-so-few-tokens) · [How projects stay apart](#how-projects-stay-apart) · [Suggestions](#suggestions-from-other-projects) · [Notes and links](#notes-and-links) · [Skills](#skills) · [Hooks and /brain-help](#hooks-and-brain-help) · [Between computers](#moving-to-another-computer) · [Web chats](#chats-without-a-terminal) · [Commands](#commands) · [Data and privacy](#data-and-privacy) · [Measurements](#how-well-does-it-work) · [Limits](#limits)
+**Contents:** [Installation](#installation) · [Updating](#updating) · [Uninstalling](#uninstalling) · [An example](#an-example) · [How each tool connects](#how-each-tool-connects) · [Why so few tokens?](#why-so-few-tokens) · [How projects stay apart](#how-projects-stay-apart) · [Suggestions](#suggestions-from-other-projects) · [Notes and links](#notes-and-links) · [Skills](#skills) · [Hooks and /brain-help](#hooks-and-brain-help) · [Between computers](#moving-to-another-computer) · [Web chats](#chats-without-a-terminal) · [Commands](#commands) · [Data and privacy](#data-and-privacy) · [Measurements](#how-well-does-it-work) · [Limits](#limits)
 
 ## Installation
 
@@ -48,6 +48,14 @@ brain accept
 ```
 
 From then on, new sessions in that project connect to the memory by themselves. In projects without `brain accept` the brain does not work: it reads nothing, saves nothing and costs no tokens. If you change your mind, `brain accept off` silences the project and keeps its notes. Projects that already have notes stay on.
+
+**If macOS or Linux says `EACCES: permission denied`**, Node.js is in a folder that needs administrator rights. Install (and later update) with:
+
+```bash
+sudo -H npm install -g --allow-git=all github:UmutGuvenUslu/agent-brain
+```
+
+Run `brain setup` and all other `brain` commands without `sudo`, or the settings go to the wrong user.
 
 > [!NOTE]
 > `--allow-git=all` allows installing from GitHub for this one command; npm 12 turns that off by default. The package called `agent-brain` on npm is a different project.
@@ -79,9 +87,31 @@ The command shows the agent the memory of the project. The same output tells it 
 
 Your other settings in these files stay as they are, and a copy of each original is kept next to it with the ending `.before-brain`. `brain setup --undo` takes everything back; your notes stay.
 
-To uninstall, run `brain setup --undo` and then `npm rm -g @umutguvenuslu/agent-brain`. To update, run the install command again.
-
 </details>
+
+## Updating
+
+Run the install command again, then `brain setup` once more. Your notes stay.
+
+## Uninstalling
+
+1. First disconnect the tools. Everything setup added is removed, your own settings stay:
+
+```bash
+brain setup --undo
+```
+
+2. Then remove the program. If you installed it with `sudo -H`, put that in front here too:
+
+```bash
+npm rm -g @umutguvenuslu/agent-brain
+```
+
+The order matters: if you remove the program first, the connections stay in the tools.
+
+Your notes are not deleted, and after a new install you continue where you stopped. If you do not want them either, delete the folder `.agent-brain` in your home folder. It holds the notes of all projects and can not be brought back.
+
+To turn it off in one project only, there is no need to uninstall: run `brain accept off` in the folder of that project.
 
 ## An example
 

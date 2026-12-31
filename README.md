@@ -25,7 +25,7 @@ Claude Code'da verdiğin kararı, yarın Codex'te açtığın yeni oturum da bil
 - **`/yardim`:** bütün sistemi anlatır, modele hiç gitmez, 0 token harcar.
 - **Sade:** düz Markdown dosyaları. Sunucu, hesap, veritabanı ve ek paket yok. macOS, Linux ve Windows'ta çalışır.
 
-**İçindekiler:** [Kurulum](#kurulum) · [Bir örnek](#bir-örnek) · [Hangi araç nasıl bağlanır?](#hangi-araç-nasıl-bağlanır) · [Neden bu kadar az token?](#neden-bu-kadar-az-token) · [Projeler nasıl ayrı kalır?](#projeler-nasıl-ayrı-kalır) · [Başka projelerden öneri](#başka-projelerden-öneri) · [Notlar ve bağlantılar](#notlar-ve-bağlantılar) · [Skill'ler](#skilller) · [Hook'lar ve /yardim](#hooklar-ve-yardim) · [Bilgisayarlar arası](#başka-bilgisayara-taşımak) · [Web sohbetleri](#terminali-olmayan-sohbetler) · [Komutlar](#komutlar) · [Veriler ve gizlilik](#veriler-ve-gizlilik) · [Ölçümler](#ne-kadar-iyi-çalışıyor) · [Sınırlar](#sınırlar)
+**İçindekiler:** [Kurulum](#kurulum) · [Güncelleme](#güncelleme) · [Kaldırma](#kaldırma) · [Bir örnek](#bir-örnek) · [Hangi araç nasıl bağlanır?](#hangi-araç-nasıl-bağlanır) · [Neden bu kadar az token?](#neden-bu-kadar-az-token) · [Projeler nasıl ayrı kalır?](#projeler-nasıl-ayrı-kalır) · [Başka projelerden öneri](#başka-projelerden-öneri) · [Notlar ve bağlantılar](#notlar-ve-bağlantılar) · [Skill'ler](#skilller) · [Hook'lar ve /yardim](#hooklar-ve-yardim) · [Bilgisayarlar arası](#başka-bilgisayara-taşımak) · [Web sohbetleri](#terminali-olmayan-sohbetler) · [Komutlar](#komutlar) · [Veriler ve gizlilik](#veriler-ve-gizlilik) · [Ölçümler](#ne-kadar-iyi-çalışıyor) · [Sınırlar](#sınırlar)
 
 ## Kurulum
 
@@ -48,6 +48,14 @@ brain accept
 ```
 
 O projede açtığın oturumlar artık belleğe kendiliğinden bağlanır. `brain accept` yazmadığın projelerde brain çalışmaz: hiçbir şey okumaz, kaydetmez, token harcamaz. Vazgeçersen `brain accept off` yaz; proje susar, notları silinmez. Daha önce not kaydettiğin projeler açık kalır.
+
+**macOS veya Linux'ta `EACCES: permission denied` çıkarsa** Node.js, yönetici izni isteyen bir klasöre kuruludur. Kurulum komutunu (güncellerken de) şöyle yaz:
+
+```bash
+sudo -H npm install -g --allow-git=all github:UmutGuvenUslu/agent-brain
+```
+
+`brain setup` ve öteki `brain` komutlarını `sudo` olmadan çalıştır, yoksa ayarlar yanlış kullanıcıya yazılır.
 
 > [!NOTE]
 > `--allow-git=all` yalnız bu komut için GitHub'dan kuruluma izin verir; npm 12 bunu varsayılan olarak kapatıyor. npm'de `agent-brain` adıyla duran paket bu proje değildir.
@@ -79,9 +87,31 @@ Ajan bu komutla projenin belleğini okur. Notları nasıl arayacağını ve kayd
 
 Dosyalardaki öteki ayarlara dokunulmaz ve ilk hâlleri yanlarına `.before-brain` ekiyle kopyalanır. `brain setup --undo` hepsini geri alır, notların durur.
 
-Kaldırmak için önce `brain setup --undo`, sonra `npm rm -g @umutguvenuslu/agent-brain`. Güncellemek için kurulum komutunu yeniden çalıştır.
-
 </details>
+
+## Güncelleme
+
+Kurulum komutunu yeniden çalıştır, sonra bir kez daha `brain setup` yaz. Notların durur.
+
+## Kaldırma
+
+1. Önce araçlarla bağlantıyı kes. Setup'ın eklediği her şey silinir, kendi ayarların kalır:
+
+```bash
+brain setup --undo
+```
+
+2. Sonra programı sil. Kurarken `sudo -H` yazdıysan burada da başına ekle:
+
+```bash
+npm rm -g @umutguvenuslu/agent-brain
+```
+
+Sırası önemli: önce programı silersen araçlardaki bağlantılar kalır.
+
+Notların silinmez, yeniden kurarsan kaldığın yerden devam edersin. Onları da istemiyorsan ev klasöründeki `.agent-brain` klasörünü sil. İçinde bütün projelerin notları vardır ve geri getirilemez.
+
+Yalnız bir projede kapatmak için kaldırmana gerek yok: o projenin klasöründe `brain accept off` yaz.
 
 ## Bir örnek
 
