@@ -121,23 +121,26 @@ export const COMMANDS = {
 }
 
 /** project: its name, or nothing in a folder that is no project. */
-export function guide({ lang, home, project, cmd = 'brain', hook = false }) {
+export function guide({ lang, home, project, cmd = 'brain', hook = false, markdown = false }) {
   const t = TEXT[lang]
   const doc = project ? load(home, project) : null
-  const part = ([title, rows]) => ['', title, ...rows.map(([name, what]) => `• ${name}: ${what}`)]
+  const part = ([title, rows]) =>
+    markdown
+      ? ['', `### ${title}`, ...rows.map(([name, what]) => `- **${name}:** ${what}`)]
+      : ['', title, ...rows.map(([name, what]) => `• ${name}: ${what}`)]
   const skills = about(home, project)
   const builtin = skills.filter(s => s.scope === 'built in')
   const own = skills.filter(s => s.scope !== 'built in')
   return [
-    t.title,
-    hook ? t.free : t.chat,
+    markdown ? `**${t.title}**` : t.title,
+    ...(markdown ? ['', `_${hook ? t.free : t.chat}_`] : [hook ? t.free : t.chat]),
     '', t.idea,
     '', doc ? t.here(project, doc.notes.length) : t.none,
     ...(doc?.now ? [`${t.now}: ${clip(doc.now.text, 60)}`] : []),
     ...part(t.features),
     ...part([t.skills, builtin.map(s => [s.name, lang === 'tr' && s.tr || s.first])]),
     ...(own.length ? part([t.own, own.map(s => [`${s.name} (${t.scope[s.scope]})`, clip(s.about, 40)])]) : []),
-    t.make,
+    ...(markdown ? ['', t.make] : [t.make]),
     ...part(t.commands),
     ...(cmd === 'brain' ? [] : ['', `${t.call}: ${cmd}`]),
   ].join('\n')

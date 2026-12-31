@@ -82,7 +82,7 @@ test('/yardim is answered by the hook, never by the model', async t => {
     codex: o => o.decision === 'block' && o.reason,
     gemini: o => o.decision === 'deny' && o.reason,
     cursor: o => o.continue === false && o.user_message,
-    antigravity: o => o.terminationBehavior === 'terminate' && o.injectSteps[0].errorMessage.userMessage,
+    antigravity: o => o.terminationBehavior === 'terminate' && o.injectSteps[0].systemMessage.systemMessage === '' && o.injectSteps[0].systemMessage.metadata.user_markdown,
   }
   const ask = async (agent, prompt) => {
     const out = await send(agent, agent === 'antigravity' ? { conversationId: 'y', hookEventName: 'PreInvocation', lastUserInput: prompt } : say(prompt, { session_id: 'y', hook_event_name: { gemini: 'BeforeAgent', cursor: 'beforeSubmitPrompt' }[agent] || 'UserPromptSubmit' }))

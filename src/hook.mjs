@@ -29,7 +29,7 @@ const SHOW = {
   codex: text => ({ decision: 'block', reason: text }),
   gemini: text => ({ decision: 'deny', reason: text }),
   cursor: text => ({ continue: false, user_message: text }),
-  antigravity: text => ({ injectSteps: [{ errorMessage: { userMessage: text } }], terminationBehavior: 'terminate' }),
+  antigravity: text => ({ injectSteps: [{ systemMessage: { systemMessage: '', metadata: { user_markdown: text } } }], terminationBehavior: 'terminate' }),
 }
 
 /** Only ASCII, because PowerShell, which runs hooks on many Windows computers, garbles other letters on the way. */
@@ -54,7 +54,7 @@ export async function hook({ args, ctx, home }) {
     const lang = !START.test(event) && SHOW[agent] && asksGuide(ev.prompt || ev.lastUserInput || '', agent)
     show = !!lang
     // Cursor can stop a message but not add notes to it.
-    if (show) text = guide({ lang, home, project: current(ev, home, at), cmd: selfName(at.env), hook: true })
+    if (show) text = guide({ lang, home, project: current(ev, home, at), cmd: selfName(at.env), hook: true, markdown: agent === 'antigravity' })
     else if (agent !== 'cursor' || START.test(event)) text = await answer(ev, event, { home, at })
   } catch (e) {
     if (ctx.env.BRAIN_DEBUG) throw e // a broken memory must never break a session
