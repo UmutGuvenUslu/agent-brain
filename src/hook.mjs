@@ -5,12 +5,13 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { connect, selfName } from './cli.mjs'
-import { asksGuide, guide } from './guide.mjs'
+import { asksGuide, asksView, guide } from './guide.mjs'
 import { line } from './boot.mjs'
 import { below, locate } from './project.mjs'
 import { Index } from './search.mjs'
 import { load, projectDir, read, registry, write } from './store.mjs'
 import { fold } from './text.mjs'
+import { view } from './view.mjs'
 
 const START = /^session_?start$/i
 const QUIET = 6 // messages without a new note until one short reminder
@@ -51,10 +52,28 @@ export async function hook({ args, ctx, home }) {
     const ev = JSON.parse((ctx.stdin ?? fs.readFileSync(0, 'utf8')) || '{}')
     event = ev.hook_event_name || ev.hookEventName || ''
     const at = { ...ctx, env: cmd ? { ...ctx.env, BRAIN_CMD: cmd } : ctx.env, cwd: folder(ev, ctx) }
-    const lang = !START.test(event) && SHOW[agent] && asksGuide(ev.prompt || ev.lastUserInput || '', agent)
-    show = !!lang
+    const prompt = ev.prompt || ev.lastUserInput || ''
+    const lang = !START.test(event) && SHOW[agent] && asksGuide(prompt, agent)
+    const viewLang = !lang && !START.test(event) && SHOW[agent] && asksView(prompt)
+    show = !!(lang || viewLang)
     // Cursor can stop a message but not add notes to it.
-    if (show) text = guide({ lang, home, project: current(ev, home, at), cmd: selfName(at.env), hook: true, markdown: agent === 'antigravity' })
+    if (lang) text = guide({ lang, home, project: current(ev, home, at), cmd: selfName(at.env), hook: true, markdown: agent === 'antigravity' })
+    else if (viewLang) {
+      const proj = current(ev, home, at)
+      if (!proj) {
+        text = viewLang === 'tr' ? 'Bu klasörde kayıtlı proje yok.' : 'No project memory in this folder.'
+      } else {
+        const res = view({ home, project: { name: proj }, args: at.env.BRAIN_NO_OPEN ? ['--no-open'] : [], ctx: at })
+        if (res.endsWith('has no notes yet')) {
+          text = viewLang === 'tr' ? `**${proj}** projesinde henüz not yok.` : `**${proj}** has no notes yet.`
+        } else {
+          const file = res.replace(/^opened /, '')
+          text = viewLang === 'tr'
+            ? `**${proj}** haritası tarayıcıda açıldı _(hook, 0 token)_.\n\n\`${file}\``
+            : `Opened **${proj}** map in your browser _(hook, 0 tokens)_.\n\n\`${file}\``
+        }
+      }
+    }
     else if (agent !== 'cursor' || START.test(event)) text = await answer(ev, event, { home, at })
   } catch (e) {
     if (ctx.env.BRAIN_DEBUG) throw e // a broken memory must never break a session

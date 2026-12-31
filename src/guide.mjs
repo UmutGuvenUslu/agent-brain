@@ -10,6 +10,16 @@ import { about } from './skills.mjs'
 // Codex refuses slash commands it does not know, so there the word alone or $yardim does it.
 const ALONE = /(?:^|\n)\s*\[?[/$](yardim|brain-help)(?:\]\([^)\n]*\))?[?!. ]*$|^(?:brain )?(yardim)[?!. ]*$|^brain (help)$/
 const WITH_MORE = /(?:^|\n)\/(yardim|brain-help) [^\n]*$/
+const VIEW_ALONE = /(?:^|\n)\s*\[?[/$](harita|brain-view|brain view)(?:\]\([^)\n]*\))?[?!. ]*$|^brain (view|harita)[?!. ]*$/
+
+/**
+ * The language if the message asks to open the visual map, otherwise nothing.
+ */
+export function asksView(message) {
+  const s = fold(message).trim()
+  const m = VIEW_ALONE.exec(s)
+  return !m ? '' : m.slice(1).includes('harita') ? 'tr' : 'en'
+}
 
 /**
  * The language if the message asks for the guide, otherwise nothing. Many sites
@@ -43,7 +53,7 @@ const TEXT = {
       ['Öneri', '"Başka projede buna benzer sorun oldu mu?" diye sorarsan öteki projelere de bakılır ve çözümün hangi projeden geldiği söylenir. Sormazsan bakılmaz.'],
       ['Genel tercih', '"Bunu her projede hatırla: kısa cevap ver" dersen bütün projelerde geçerli olur.'],
       ['Web sohbetleri', 'ChatGPT ve DeepSeek gibi terminali olmayan sohbetlerde brain pack belleği panoya kopyalar, brain paste sohbetten çıkan notları geri alır.'],
-      ['Harita', 'brain view notları ve bağlantılarını tarayıcıda gösterir.'],
+      ['Harita', 'sohbette /harita (veya /brain-view) yazınca hook ile 0 token harcayarak not haritasını tarayıcıda açar; terminalde brain view.'],
     ]],
     skills: 'HAZIR SKILL\'LER ("debug skill\'ini kullan" demen yeter; adımları ancak o zaman okunur)',
     own: 'SENİN SKILL\'LERİN',

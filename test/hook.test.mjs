@@ -112,6 +112,21 @@ test('/yardim is answered by the hook, never by the model', async t => {
   assert.ok(await ask('claude', '/yardim skill nedir'))
   // Nothing is counted as shown or said, so the memory works on as before.
   assert.match(await send('claude', say('P2024 pool timeout again', { session_id: 'y' })), /^From brain:\nb2/)
+
+  // /harita and /brain view open the visual map via hook (0 tokens)
+  const prevNoOpen = process.env.BRAIN_NO_OPEN
+  process.env.BRAIN_NO_OPEN = '1'
+  try {
+    const viewTr = await ask('antigravity', '/harita')
+    assert.match(viewTr, /shop.*haritası tarayıcıda açıldı/)
+    assert.ok(fs.existsSync(path.join(w.home, 'projects', 'shop', 'view.html')))
+    const viewEn = await ask('antigravity', '/brain view')
+    assert.match(viewEn, /Opened \*\*shop\*\* map/)
+    assert.ok(!await ask('antigravity', 'harita sayfası ekle'))
+  } finally {
+    if (prevNoOpen === undefined) delete process.env.BRAIN_NO_OPEN
+    else process.env.BRAIN_NO_OPEN = prevNoOpen
+  }
 })
 
 test('in a folder of several projects nothing is loaded until one is named', async t => {
