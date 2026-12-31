@@ -51,6 +51,7 @@ test('notes are private files', { skip: process.platform === 'win32' }, async t 
 test('many agents writing at the same time lose nothing', async t => {
   const w = world(t)
   const shop = w.repo('shop')
+  await w.brain(shop, 'accept')
   const env = { ...process.env, ...w.env, BRAIN_HOME: w.home }
   const names = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf', 'hotel', 'india', 'juliet', 'kilo', 'lima']
   const codes = await Promise.all(names.map(n => new Promise(done => {

@@ -11,6 +11,7 @@ const setup = t => { const w = world(t); return { w, dir: w.repo('shop'), b: (..
 
 test('one call connects: manual, preferences, state and notes', async t => {
   const { b } = setup(t)
+  await b('accept')
   assert.match(await b(), /^brain: shop, no notes yet\.\nSave every decision[\s\S]*skill onboard$/)
   await b('add', 'd: Postgres, not Mongo: relational data', 'p!: commit messages in English', 't: add refunds')
   await b('now', 'cart done; next: checkout')
@@ -62,6 +63,7 @@ test('add understands what agents actually type', async t => {
 
 test('add from standard input keeps indented lines as detail', async t => {
   const { w, dir } = setup(t)
+  await w.brain(dir, 'accept')
   const r = await w.raw(dir, ['add'], { stdin: 'd: one\n  because of this\nb: two\n' })
   assert.equal(r.out, 'saved d1\nsaved b2')
   assert.match(w.notes('shop'), /- 1 d one \(2026-01-15\)\n {4}because of this\n- 2 b two/)
@@ -117,6 +119,7 @@ test('edit, rm and restore keep every old version', async t => {
 
 test('find: kinds, several forms of a word, nothing found', async t => {
   const { b } = setup(t)
+  await b('accept')
   assert.equal(await b('find', 'x'), 'no notes in this project yet')
   await b('add', 'd: payment retries are queued', 'b: retry loop after timeout', 'f: retries use exponential backoff')
   assert.equal((await b('find', 'd:')).trim(), 'd1 payment retries are queued')
@@ -129,6 +132,7 @@ test('find: kinds, several forms of a word, nothing found', async t => {
 
 test('now and me', async t => {
   const { b, w } = setup(t)
+  await b('accept')
   assert.equal(await b('now'), 'empty')
   assert.equal(await b('now', 'a; next: b'), 'saved')
   assert.equal(await b('now'), 'a; next: b (2026-01-15)')
@@ -136,6 +140,7 @@ test('now and me', async t => {
   assert.match(await b('me', 'short answers', 'no emojis'), /me 1/)
   assert.match(await b('add', '-g', 'p: tabs, not spaces'), /saved for every project/)
   const other = w.repo('other')
+  await w.brain(other, 'accept')
   assert.match(await w.brain(other), /User: .*tabs, not spaces/)
   assert.match(await b('me', 'rm', '1'), /removed 1/)
   assert.doesNotMatch(await w.brain(other), /short answers/)
@@ -194,6 +199,7 @@ test('helpful errors', async t => {
 
 test('Turkish command names work', async t => {
   const { b } = setup(t)
+  await b('accept')
   assert.match(await b('ekle', 'karar: SQLite, sunucu yok'), /saved d1/)
   assert.match(await b('bul', 'sunucu'), /^d1 SQLite/)
   assert.match(await b('göster', '1'), /^d1/)
@@ -204,6 +210,7 @@ test('Turkish command names work', async t => {
 
 test('the map contains every note and nothing can break out of it', async t => {
   const { b } = setup(t)
+  await b('accept')
   assert.match(await b('view', '--no-open'), /no notes yet/)
   await b('add', 'f: </script><script>alert(1)</script> & <!-- $& $1 -->', 'd: second')
   const html = fs.readFileSync(await b('view', '--no-open'), 'utf8')

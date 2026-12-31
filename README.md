@@ -15,6 +15,7 @@ Claude Code'da verdiğin kararı, yarın Codex'te açtığın yeni oturum da bil
 
 - **Az token:** bellek büyüse de başlangıç metni büyümez. Gerisi, ancak gerektiğinde aranır.
 - **Tek mesaj:** terminal kullanabilen her ajan bağlanır. `brain setup` yaparsan mesaja da gerek kalmaz.
+- **Senin seçtiğin projeler:** yalnız `brain accept` yazdığın projelerde çalışır, ötekilerde tamamen sessizdir.
 - **Ayrı projeler:** her projenin notları kendi dosyasındadır, yalnız içinde olduğun projeninki okunur.
 - **Öneri:** "başka projede buna benzer bir sorun oldu mu?" diye sorarsan öteki projelere de bakılır. Sormazsan bakılmaz.
 - **Bağlı notlar:** aynı konudaki kararlar ve hatalar birbirine kendiliğinden bağlanır.
@@ -36,14 +37,22 @@ npm install -g --allow-git=all github:UmutGuvenUslu/agent-brain
 brain setup
 ```
 
-`brain setup` bilgisayarında kurulu olan araçları bulur, hangi dosyada ne değiştireceğini gösterir ve onayını bekler. Ondan sonra açtığın oturumlar belleğe kendiliğinden bağlanır.
+`brain setup` bilgisayarında kurulu olan araçları bulur, hangi dosyada ne değiştireceğini gösterir ve onayını bekler. Bilgisayar başına bir kez yapılır.
+
+Sonra belleği kullanmak istediğin her projenin klasöründe bir kez şunu yaz:
+
+```bash
+brain accept
+```
+
+O projede açtığın oturumlar artık belleğe kendiliğinden bağlanır. `brain accept` yazmadığın projelerde brain çalışmaz: hiçbir şey okumaz, kaydetmez, token harcamaz. Vazgeçersen `brain accept off` yaz; proje susar, notları silinmez. Daha önce not kaydettiğin projeler açık kalır.
 
 > [!NOTE]
 > `--allow-git=all` yalnız bu komut için GitHub'dan kuruluma izin verir; npm 12 bunu varsayılan olarak kapatıyor. npm'de `agent-brain` adıyla duran paket bu proje değildir.
 
 ### Tek mesajla bağlanmak
 
-`brain setup` yapmak istemiyorsan ya da aracın listede yoksa, yeni oturumda ajana şunu gönder:
+`brain setup` yapmak istemiyorsan ya da aracın listede yoksa, `brain accept` yazdığın projede ajana yeni oturumda şunu gönder:
 
 ```text
 Terminalde `brain` komutunu çalıştır.
@@ -156,7 +165,7 @@ Kaydetmek ajanın işidir, ama bazen bir şeyi önemsiz sanıp atlayabilir. İki
 | **Claude Desktop** ve MCP destekleyen uygulamalar | "brain aracıyla bağlan" de | – | terminalde `brain yardim` |
 | **ChatGPT, DeepSeek, Gemini** web sohbetleri | `brain pack`, sonra yapıştır | – | terminalde `brain yardim` |
 
-İlk altı satır `brain setup` yaptığını varsayar. İki araç bir kez daha onay ister:
+İlk altı satır `brain setup` yaptığını, bütün tablo da projede `brain accept` yazdığını varsayar. İki araç bir kez daha onay ister:
 
 - **Codex** yeni hook'lara güvenip güvenmediğini sorar. `/hooks` ekranında onayla.
 - **Antigravity uygulaması** proje dışındaki klasörleri ajana kapatır. *Settings > Permissions > File access rules* altında `~/.agent-brain` için yazma izni ver.
@@ -189,6 +198,8 @@ Bunu sağlayan beş karar:
 5. **Skill'lerin yalnız adları görünür.** Adımlar kullanılacağı an okunur.
 
 ## Projeler nasıl ayrı kalır?
+
+Brain yalnız `brain accept` yazdığın projelerde çalışır. Kapalı bir projenin notları öteki projelerin önerilerinde de çıkmaz.
 
 Hangi projede olduğunu ajan tahmin etmez; `brain`, çalıştığın klasöre ve git deposuna bakar.
 
@@ -320,6 +331,7 @@ Bunları ajan kendisi kullanır. Terminalde sen de yazabilirsin:
 
 | Komut | Ne yapar |
 |---|---|
+| `brain accept` · `accept off` | brain'i bu projede açar · kapatır, notlar durur |
 | `brain` | projenin belleğini gösterir |
 | `brain add 'd: …' 'b: …'` | not ekler; `d!:` notu başlangıç metnine sabitler |
 | `brain find KELİME` | arar; `brain find d:` kararları listeler, `--more` daha çoğunu gösterir, `--all` arşivi de katar |
@@ -335,7 +347,7 @@ Bunları ajan kendisi kullanır. Terminalde sen de yazabilirsin:
 | `brain pack` · `paste` · `mcp config` | terminali olmayan uygulamalar |
 | `brain yardim` · `guide` · `help` | Türkçe anlatım · İngilizce anlatım · kısa komut listesi |
 
-Türkçeleri de çalışır: `brain ekle`, `brain bul`, `brain düzenle`, `brain sil`, `brain öneri`, `brain durum`.
+Türkçeleri de çalışır: `brain kabul`, `brain ekle`, `brain bul`, `brain düzenle`, `brain sil`, `brain öneri`, `brain durum`.
 
 ## Veriler ve gizlilik
 

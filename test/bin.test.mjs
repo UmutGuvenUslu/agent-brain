@@ -12,7 +12,12 @@ const start = (w, cwd, args, input = '') => spawnSync(process.execPath, [ENTRY, 
 test('the real program: output, errors, exit codes', t => {
   const w = world(t)
   const shop = w.repo('dükkan')
-  let r = start(w, shop, ['add', 'd: ödeme kuruş olarak tutulur, ondalık değil: yuvarlama'])
+  let r = start(w, shop, ['add', 'd: too early'])
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /^NOT SAVED\. brain: off in dukkan/)
+  r = start(w, shop, ['accept'])
+  assert.match(r.stdout, /^brain is on in dukkan/)
+  r = start(w, shop, ['add', 'd: ödeme kuruş olarak tutulur, ondalık değil: yuvarlama'])
   assert.deepEqual([r.stdout, r.stderr, r.status], ['saved d1\n', '', 0])
   r = start(w, shop, ['find', 'odeme'])
   assert.equal(r.stdout, 'd1 ödeme kuruş olarak tutulur, ondalık değil: yuvarlama\n')
@@ -39,6 +44,7 @@ test('the hooks that setup writes run in every shell, also from folders with spa
   const env = { ...process.env, HOME: w.userHome, USERPROFILE: w.userHome, BRAIN_HOME: '', BRAIN_CMD: '' }
   const shop = w.repo('Projeler/çiçek dükkanı')
   const brain = (...args) => spawnSync(process.execPath, [path.join(program, 'bin', 'brain.mjs'), ...args], { cwd: shop, env, encoding: 'utf8' })
+  brain('accept')
   const added = brain('add', 'd: ödeme iyzico ile, Stripe değil')
   assert.match(added.stdout + added.stderr, /^saved d1/)
   assert.match(brain('setup', 'claude', 'codex', 'gemini', 'cursor', '--yes').stdout, /Done\./)
@@ -64,6 +70,7 @@ test('notes can be piped in, and an input that never ends does not hang', { skip
   const w = world(t)
   const shop = w.repo('shop')
   const env = { ...process.env, BRAIN_HOME: w.home, HOME: w.userHome, NODE: process.execPath, ENTRY }
+  await w.brain(shop, 'accept')
   for (const [text, args] of [['piped', 'add'], ['dash', 'add -']]) {
     const r = spawnSync('sh', ['-c', `printf 'd: ${text} note\n    its detail\nb: ${text} second\n' | "$NODE" "$ENTRY" ${args}`], { cwd: shop, env, encoding: 'utf8' })
     assert.deepEqual([r.stderr, r.status], ['', 0])

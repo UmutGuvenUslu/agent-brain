@@ -148,7 +148,16 @@ function freeName(reg, root) {
   for (let i = 2; ; i++) if (!reg[`${base}-${i}`]) return `${base}-${i}`
 }
 
-/** Projects are registered on the first write. Reading never creates anything. */
+/**
+ * The brain only works where the user said "brain accept". That puts a project
+ * into the registry; "brain accept off" marks it there, so its notes can wait.
+ */
+export function accepted(home, p) {
+  const e = !p.none && !p.fresh && registry(home)[p.name]
+  return !!e && !e.off
+}
+
+/** Called by "brain accept" and "brain init", and when a known project is saved from a new folder. */
 export function register(home, p) {
   const owns = (reg, name) => reg[name]?.roots.some(r => key(r) === key(p.root))
   const reg = registry(home)
@@ -172,7 +181,7 @@ export function byName(home, wanted) {
   const hits = Object.keys(reg).filter(n => n.startsWith(s))
   if (hits.length === 1) return { name: hits[0], root: reg[hits[0]].roots[0] }
   const all = Object.keys(reg)
-  throw new BrainError(`no project "${wanted}". ${all.length ? `Known: ${all.join(', ')}` : 'No projects yet.'}. New one: cd into its folder, or brain init NAME`)
+  throw new BrainError(`no project "${wanted}". ${all.length ? `Known: ${all.join(', ')}` : 'No projects yet.'}. New one: cd into its folder and run brain accept`)
 }
 
 /** Known projects in or below a folder, for the "which project?" question. */

@@ -177,7 +177,7 @@ export function formatSyncExport(res, { hook = false } = {}) {
       '',
       'Diğer cihazda sohbete veya terminale şunu yapıştır:',
       '```',
-      `/sync get ${res.code}`,
+      `brain sync get ${res.code}`,
       '```',
     ].join('\n')
   }

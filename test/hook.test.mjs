@@ -114,40 +114,30 @@ test('/yardim is answered by the hook, never by the model', async t => {
   assert.match(await send('claude', say('P2024 pool timeout again', { session_id: 'y' })), /^From brain:\nb2/)
 
   // /harita and /brain view open the visual map via hook (0 tokens)
-  const prevNoOpen = process.env.BRAIN_NO_OPEN
-  const prevNoClip = process.env.BRAIN_NO_CLIP
-  process.env.BRAIN_NO_OPEN = '1'
-  process.env.BRAIN_NO_CLIP = '1'
-  try {
-    const viewTr = await ask('antigravity', '/harita')
-    assert.match(viewTr, /shop.*haritası tarayıcıda açıldı/)
-    assert.ok(fs.existsSync(path.join(w.home, 'projects', 'shop', 'view.html')))
-    const viewEn = await ask('antigravity', '/brain view')
-    assert.match(viewEn, /Opened \*\*shop\*\* map/)
-    assert.ok(!await ask('antigravity', 'harita sayfası ekle'))
+  const viewTr = await ask('antigravity', '/harita')
+  assert.match(viewTr, /shop.*haritası tarayıcıda açıldı/)
+  assert.ok(fs.existsSync(path.join(w.home, 'projects', 'shop', 'view.html')))
+  const viewEn = await ask('antigravity', '/brain view')
+  assert.match(viewEn, /Opened \*\*shop\*\* map/)
+  assert.ok(!await ask('antigravity', 'harita sayfası ekle'))
 
-    // /sync and /sync get transfer & smart-merge notes via hook (0 tokens)
-    const exported = await ask('antigravity', '/sync')
-    const codeMatch = /BRAIN1:[A-Za-z0-9_-]+/.exec(exported)
-    assert.ok(codeMatch, 'hook /sync should output BRAIN1:... code')
-    // Re-importing same code into same project skips all duplicates
-    const sameImport = await ask('antigravity', `/sync get ${codeMatch[0]}`)
-    assert.match(sameImport, /0 yeni not eklendi, 3 zaten mevcuttu/)
+  // /sync and /sync get transfer & smart-merge notes via hook (0 tokens)
+  const exported = await ask('antigravity', '/sync')
+  const codeMatch = /BRAIN1:[A-Za-z0-9_-]+/.exec(exported)
+  assert.ok(codeMatch, 'hook /sync should output BRAIN1:... code')
+  // Re-importing same code into same project skips all duplicates
+  const sameImport = await ask('antigravity', `/sync get ${codeMatch[0]}`)
+  assert.match(sameImport, /0 yeni not eklendi, 3 zaten mevcuttu/)
 
-    // Importing into a brand-new device/project adds all 3 notes
-    const other = w.repo('code/shop-device2')
-    const impRaw = (await w.raw('/', ['hook', 'antigravity', 'brain'], {
-      stdin: JSON.stringify({ cwd: other, conversationId: 'z', hookEventName: 'PreInvocation', lastUserInput: `/brain sync get ${codeMatch[0]}` }),
-      env: w.env,
-    })).out
-    const impText = shown.antigravity(JSON.parse(impRaw))
-    assert.match(impText, /3 yeni not eklendi/)
-  } finally {
-    if (prevNoOpen === undefined) delete process.env.BRAIN_NO_OPEN
-    else process.env.BRAIN_NO_OPEN = prevNoOpen
-    if (prevNoClip === undefined) delete process.env.BRAIN_NO_CLIP
-    else process.env.BRAIN_NO_CLIP = prevNoClip
-  }
+  // Importing into a brand-new device/project adds all 3 notes
+  const other = w.repo('code/shop-device2')
+  await w.brain(other, 'accept')
+  const impRaw = (await w.raw('/', ['hook', 'antigravity', 'brain'], {
+    stdin: JSON.stringify({ cwd: other, conversationId: 'z', hookEventName: 'PreInvocation', lastUserInput: `/brain sync get ${codeMatch[0]}` }),
+    env: w.env,
+  })).out
+  const impText = shown.antigravity(JSON.parse(impRaw))
+  assert.match(impText, /3 yeni not eklendi/)
 })
 
 test('in a folder of several projects nothing is loaded until one is named', async t => {
@@ -179,10 +169,10 @@ test('one short reminder when nothing was saved for a while', async t => {
   assert.match(await send('claude', say('sixth')), /^Nothing saved/)
 })
 
-test('folders that are no project cost nothing or one line', async t => {
+test('folders that are no project cost nothing', async t => {
   const { w, send } = await setup(t)
   assert.equal(await send('claude', { ...START, cwd: w.dir('Desktop') }), '')
-  assert.match(await send('claude', { ...START, cwd: w.dir('stuff', 'photos') }), /^brain: no memory for this folder yet\. To start one, run: brain$/)
+  assert.equal(await send('claude', { ...START, cwd: w.dir('stuff', 'photos') }), '')
   assert.equal(await send('claude', say('hello', { cwd: w.dir('Desktop') })), '')
 })
 

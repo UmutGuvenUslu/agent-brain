@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { boot, count, line } from './boot.mjs'
-import { below, byName, candidates, locate, real, register, slug } from './project.mjs'
+import { accepted, below, byName, candidates, locate, real, register, slug } from './project.mjs'
 import { Index, refs } from './search.mjs'
 import { BrainError, TYPES, change, changeMe, changeRegistry, homeDir, load, loadArchive, loadMe, projectDir, registry, today } from './store.mjs'
 import { argv, clip, fold, secret, tidy, tokens, words } from './text.mjs'
@@ -17,7 +17,7 @@ const VERBS = new Map(Object.entries({
   edit: 'edit update duzenle degistir', rm: 'rm remove delete forget sil unut', restore: 'restore gerial',
   now: 'now state simdi durum', me: 'me ben', suggest: 'suggest suggestion oneri oner', skill: 'skill skills yetenek beceri',
   pack: 'pack paket', paste: 'paste yapistir', sync: 'sync senkron esitle', projects: 'projects projeler', init: 'init baslat', rename: 'rename adlandir',
-  private: 'private gizli', setup: 'setup kur', hook: 'hook', mcp: 'mcp', view: 'view harita', help: 'help', guide: 'guide yardim rehber', version: 'version surum',
+  accept: 'accept kabul onayla', private: 'private gizli', setup: 'setup kur', hook: 'hook', mcp: 'mcp', view: 'view harita', help: 'help', guide: 'guide yardim rehber', version: 'version surum',
 }).flatMap(([k, v]) => v.split(' ').map(w => [w, k])))
 
 const KINDS = {
@@ -45,8 +45,11 @@ To connect an agent, send it: Run \`brain\` in the terminal.
   brain skill new NAME 'when to use it' 'steps' [-g]
 
   brain setup                 connect Claude Code, Codex, Antigravity, Cursor... by themselves
+  brain accept [NAME | off]   turn the brain on in this project. Without it nothing is
+                              loaded or saved here. off: turn it off, the notes are kept
   brain pack | paste          for chats without a terminal (ChatGPT, DeepSeek, Gemini web)
-  brain sync | sync get CODE  share & merge project memory across devices (0 server, 0 tokens via /sync)
+  brain sync | sync get CODE  carry the notes to another computer as one code, and merge them
+                              there without duplicates (--file: as a file)
   brain mcp config            for apps with MCP but no terminal (Claude Desktop): paste it there
   brain view                  see the notes as a map in your browser
   brain guide | yardim        every feature and skill explained, in English or Turkish.
@@ -61,6 +64,7 @@ export async function run(argv, ctx = {}) {
   }
 }
 
+const OFF = ['off', 'hayir', 'kapat', 'no', 'false']
 const fail = msg => { throw new BrainError(msg) }
 
 async function command(args, ctx) {
@@ -83,12 +87,31 @@ async function command(args, ctx) {
   const project = lost => {
     const p = here()
     if (p.none) fail((lost ? 'NOT SAVED. ' : '') + noProject(p, home, selfName(ctx.env)))
-    return p
+    return gate(p, lost)
   }
+  const gate = (p, lost) => accepted(home, p) ? p : fail((lost ? 'NOT SAVED. ' : '') + notAccepted(p, home, self()))
   const self = () => selfName(ctx.env) + (opt.project ? ` -p ${byName(home, opt.project).name}` : '')
-  // The name is settled before the first write; from then on the folder is known.
   const save = fn => change(home, register(home, project(true)), fn)
-  const existing = () => { const p = project(); return p.fresh ? fail(`${p.name} has no notes yet`) : p }
+
+  /** This folder becomes a project of the brain, or joins the one called NAME. */
+  const claim = async names => {
+    const p = locate(ctx.cwd, home, ctx)
+    const root = real(ctx.cwd)
+    if (p.none && !names.length && isShared(p, home)) fail(`${root} holds several projects. To treat it as one anyway: brain init NAME`)
+    if (path.dirname(root) === root || root === real(ctx.userHome || (await import('node:os')).homedir())) fail('a home or root folder can not be a project')
+    const name = names.length ? slug(names.join('-')) : p.none ? slug(path.basename(root)) : p.name
+    const reg = registry(home)
+    const known = !!reg[name]
+    const atTop = p.root && real(p.root) === root
+    // Two projects never share a remote, or a third clone could not be told apart.
+    const taken = Object.keys(reg).some(n => n !== name && reg[n].remote && reg[n].remote === p.remote)
+    const final = register(home, { name, root: names.length ? root : p.root || root, remote: (atTop || !names.length) && !taken ? p.remote : '', fresh: p.fresh && !names.length })
+    turn(final, true)
+    return { name: final, known, moved: names.length ? '' : p.moved }
+  }
+  // Other projects can be asked from anywhere, except where the brain is off.
+  const asking = () => { const p = here(); return p.none ? p : gate(p) }
+  const turn = (name, on) => { if (!registry(home)[name].off === on) return; changeRegistry(home, reg => { if (on) delete reg[name].off; else reg[name].off = true }) }
 
   switch (verb) {
     case 'help': return HELP
@@ -121,7 +144,7 @@ async function command(args, ctx) {
     }
 
     case 'get': {
-      if (OTHER.test(args[0] || '')) return suggest(home, here(), args.slice(0, 1), self) // as printed by suggest
+      if (OTHER.test(args[0] || '')) return suggest(home, asking(), args.slice(0, 1), self) // as printed by suggest
       const p = project()
       const { notes } = load(home, p.name)
       if (!args.length) fail('which note? Example: brain get 12')
@@ -134,7 +157,6 @@ async function command(args, ctx) {
       if (!next) fail(`nothing changed. Example: brain edit ${id} 'new text'`)
       if (rest.length) next.detail.push(...rest.flatMap(r => [r.text, ...r.detail]))
       guard(next)
-      existing()
       return save((doc, io) => {
         const n = doc.notes.find(n => n.id === id) || fail(`no note ${id} here`)
         io.archive({ ...n, detail: [...n.detail, `replaced ${today(ctx.env)}`] })
@@ -150,7 +172,6 @@ async function command(args, ctx) {
     case 'rm': {
       if (!args.length) fail('which note? Example: brain rm 12')
       const ids = args.flatMap(a => a.split(',')).filter(Boolean).map(num)
-      existing()
       return save((doc, io) => {
         for (const id of ids) if (!doc.notes.some(n => n.id === id)) fail(`no note ${id} here, nothing removed`)
         for (const n of doc.notes.filter(n => ids.includes(n.id))) io.archive({ ...n, detail: [...n.detail, `removed ${today(ctx.env)}`] })
@@ -162,7 +183,7 @@ async function command(args, ctx) {
 
     case 'restore': {
       const id = num(args[0])
-      const p = existing()
+      const p = project()
       const old = loadArchive(home, p.name).notes.findLast(n => n.id === id) || fail(`note ${id} is not in the archive`)
       return save((doc, io) => {
         const at = doc.notes.findIndex(n => n.id === id)
@@ -192,11 +213,11 @@ async function command(args, ctx) {
       return addMe(home, list, ctx)
     }
 
-    case 'suggest': return suggest(home, here(), args, self)
+    case 'suggest': return suggest(home, asking(), args, self)
 
     case 'skill': {
       const { skill } = await import('./skills.mjs')
-      return skill({ home, args, here, save: p => register(home, p), ctx, fail })
+      return skill({ home, args, here, save: p => register(home, gate(p, true)), ctx, fail })
     }
 
     case 'pack': case 'paste': {
@@ -216,32 +237,36 @@ async function command(args, ctx) {
         const res = sync.syncImport({ home, project: project(true), rawInput: raw, ctx })
         return sync.formatSyncImport(res)
       }
-      const res = sync.syncExport({ home, project: existing(), args, ctx })
+      const res = sync.syncExport({ home, project: project(), args, ctx })
       return sync.formatSyncExport(res)
     }
 
     case 'projects': return listProjects(home, here())
 
     case 'init': {
-      const p = locate(ctx.cwd, home, ctx)
-      const root = real(ctx.cwd)
-      if (p.none && !args.length && isShared(p, home)) fail(`${root} holds several projects. To treat it as one anyway: brain init NAME`)
-      if (path.dirname(root) === root || root === real(ctx.userHome || (await import('node:os')).homedir())) fail('a home or root folder can not be a project')
-      const name = args.length ? slug(args.join('-')) : p.none ? slug(path.basename(root)) : p.name
-      const reg = registry(home)
-      const known = reg[name]
-      const atTop = p.root && real(p.root) === root
-      // Two projects never share a remote, or a third clone could not be told apart.
-      const taken = Object.keys(reg).some(n => n !== name && reg[n].remote && reg[n].remote === p.remote)
-      register(home, { name, root: args.length ? root : p.root || root, remote: (atTop || !args.length) && !taken ? p.remote : '' })
-      const n = load(home, name).notes.length
-      return known ? `this folder now belongs to ${name} (${count(n)})` : `project ${name} is ready`
+      const { name, known } = await claim(args)
+      return known ? `this folder now belongs to ${name} (${count(load(home, name).notes.length)})` : `project ${name} is ready`
+    }
+
+    case 'accept': {
+      const off = args.length === 1 && OFF.includes(fold(args[0]))
+      if (args.length === 1 && ['on', 'ac'].includes(fold(args[0]))) args.shift()
+      let p = here()
+      if (p.none && (off || !args.length)) fail(noProject(p, home, selfName(ctx.env)))
+      if (off) {
+        if (!accepted(home, p)) return `brain is already off in ${p.name}`
+        turn(p.name, false)
+        return `brain is off in ${p.name}: nothing is loaded or saved here. The notes are kept. On again: ${self()} accept`
+      }
+      if (opt.project) turn(p.name, true)
+      else p = await claim(args)
+      // Whoever ran this can start working at once, without a second command.
+      return `brain is on in ${p.name}. Off again: ${self()} accept off\n${(await connect({ home, ctx, here: () => p, self })).text}`
     }
 
     case 'rename': {
       const p = project()
       const name = slug(args.join('-') || fail('new name? Example: brain rename shop'))
-      if (p.fresh) fail(`nothing saved here yet. Use: brain init ${name}`)
       changeRegistry(home, reg => {
         if (reg[name]) fail(`${name} already exists`)
         if (fs.existsSync(projectDir(home, p.name))) fs.renameSync(projectDir(home, p.name), projectDir(home, name))
@@ -253,7 +278,7 @@ async function command(args, ctx) {
 
     case 'private': {
       const p = project()
-      const on = !args.length || !['off', 'hayir', 'kapat', 'no', 'false'].includes(fold(args[0]))
+      const on = !args.length || !OFF.includes(fold(args[0]))
       const name = register(home, p)
       changeRegistry(home, reg => { if (on) reg[name].private = true; else delete reg[name].private })
       return on ? `${name} is private: suggest never shows it to other projects` : `${name} can appear in suggest again`
@@ -274,6 +299,7 @@ async function command(args, ctx) {
 export async function connect({ home, ctx, opt = {}, here, self, help = true }) {
   const p = here()
   if (p.none) return { text: noProject(p, home, selfName(ctx.env)), ids: [], none: true }
+  if (!accepted(home, p)) return { text: notAccepted(p, home, self()), ids: [] }
   const { names } = await import('./skills.mjs')
   return {
     name: p.name,
@@ -298,9 +324,18 @@ export function selfName(env) {
   return `node ${/\s/.test(ENTRY) ? JSON.stringify(ENTRY) : ENTRY}`
 }
 
+/** For agents that were told to run brain everywhere: carry on, and leave the decision to the user. */
+function notAccepted(p, home, cmd) {
+  return `brain: off in ${p.name}, nothing is loaded or saved. Work without it. Only if the user wants it here: ${cmd} accept${movedHint(p, home, cmd)}`
+}
+
+/** The notes of a moved folder would otherwise seem to be lost. */
+export const movedHint = (p, home, cmd) => p.moved && accepted(home, { name: p.moved }) ? `\nIf this is the "${p.moved}" project moved here (${count(load(home, p.moved).notes.length)}): ${cmd} init ${p.moved}` : ''
+
 function noProject(p, home, cmd) {
-  const known = below(p.dir, home)
-  const other = candidates(p.dir).filter(c => !known.includes(slug(c)))
+  const inside = below(p.dir, home)
+  const known = inside.filter(name => accepted(home, { name }))
+  const other = candidates(p.dir).filter(c => !inside.includes(slug(c)))
   if (!known.length && !other.length) return `brain: ${p.dir} is no project. cd into one, or make this one: ${cmd} init NAME`
   return `brain: this folder holds several projects, so nothing is loaded. Work on one: ${known.length ? `${cmd} -p NAME (${known.join(', ')})` : ''}${known.length && other.length ? ', or ' : ''}${other.length ? `cd into it and run ${cmd} (${other.slice(0, 20).join(', ')})` : ''}`
 }
@@ -464,7 +499,7 @@ const OTHER = /^([^:\s]+):[dbftp]?(\d+)$/
 function suggest(home, p, args, self) {
   const reg = registry(home)
   const mine = p.none ? '' : p.name
-  const others = Object.keys(reg).filter(n => n !== mine && !reg[n].private)
+  const others = Object.keys(reg).filter(n => n !== mine && !reg[n].private && !reg[n].off)
   if (!others.length) return 'no other projects to learn from yet'
   const one = OTHER.exec(args.join(' ').trim())
   if (one) {
@@ -494,7 +529,7 @@ function suggest(home, p, args, self) {
 function listProjects(home, p) {
   const reg = registry(home)
   const rows = Object.keys(reg).sort().map(n => {
-    return `${n === p.name ? '* ' : '  '}${n}  ${count(load(home, n).notes.length)}${reg[n].private ? ', private' : ''}  ${reg[n].roots[0] || '(no folder)'}`
+    return `${n === p.name ? '* ' : '  '}${n}  ${count(load(home, n).notes.length)}${reg[n].private ? ', private' : ''}${reg[n].off ? ', off' : ''}  ${reg[n].roots[0] || '(no folder)'}`
   })
-  return rows.join('\n') || 'no projects yet. cd into one and run: brain'
+  return rows.join('\n') || 'no projects yet. cd into one and run: brain accept'
 }

@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { run } from '../src/cli.mjs'
+import { locate } from '../src/project.mjs'
 
 export function world(t) {
   const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'brain-test-')))
@@ -10,7 +11,7 @@ export function world(t) {
   const userHome = path.join(base, 'home')
   const home = path.join(userHome, '.agent-brain')
   fs.mkdirSync(userHome)
-  const env = { BRAIN_TODAY: '2026-01-15', BRAIN_CMD: 'brain', BRAIN_DEBUG: '1' }
+  const env = { BRAIN_TODAY: '2026-01-15', BRAIN_CMD: 'brain', BRAIN_DEBUG: '1', BRAIN_NO_OPEN: '1', BRAIN_NO_CLIP: '1' } // hands off the real browser and clipboard
   const w = {
     base, userHome, home, env,
 
@@ -35,6 +36,8 @@ export function world(t) {
     raw: (cwd, args, ctx = {}) => run(args, { cwd, home, userHome, env, stdin: '', tty: false, ...ctx }),
 
     async brain(cwd, ...args) {
+      // Like a user would: the brain is turned on before the first note.
+      if (args[0] === 'add' && locate(cwd, home, { userHome }).fresh) await w.brain(cwd, 'accept')
       const r = await w.raw(cwd, args)
       if (r.code) throw new Error(r.out)
       return r.out

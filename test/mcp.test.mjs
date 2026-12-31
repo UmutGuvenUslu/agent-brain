@@ -45,7 +45,11 @@ test('handshake, one small tool, errors', async t => {
 
 test('the tool does what the command does', async t => {
   const w = world(t)
-  const out = await talk(w, w.repo('shop'), [
+  const shop = w.repo('shop')
+  const [off] = await talk(w, shop, [call(1, {})])
+  assert.match(text(off), /^brain: off in shop/)
+  await w.brain(shop, 'accept')
+  const out = await talk(w, shop, [
     call(1, {}), call(2, { cmd: `add 'd: don't use Mongo: relational data' "b: it said \\"no\\""` }), call(3, { cmd: 'brain find mongo' }),
     call(4, { cmd: 'nonsense' }), call(5, { cmd: 'setup --yes' }), { id: 6, method: 'prompts/list' }, { id: 7, method: 'prompts/get', params: { name: 'connect' } },
   ])

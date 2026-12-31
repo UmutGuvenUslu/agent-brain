@@ -264,5 +264,5 @@ export async function setup({ args, ctx, home, fail }) {
     try { fs.chmodSync(file, mode) } catch {}
     if (c.tidy) fs.rmSync(`${c.file}.before-brain`, { force: true })
   }
-  return [...out, undo ? 'Undone. Your notes are untouched.' : 'Done. New sessions connect by themselves. Undo: brain setup --undo', ...notes.map(n => `* ${n}`)].join('\n')
+  return [...out, undo ? 'Undone. Your notes are untouched.' : 'Done. Now choose where it works: cd into a project and run: brain accept. Everywhere else it stays silent. Undo: brain setup --undo', ...notes.map(n => `* ${n}`)].join('\n')
 }

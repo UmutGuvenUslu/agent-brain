@@ -25,6 +25,7 @@ test('make, load, replace and remove a skill', async t => {
   const w = world(t)
   const shop = w.repo('shop')
   const other = w.repo('other')
+  await w.brain(shop, 'accept')
   assert.equal(await w.brain(shop, 'skill', 'new', 'Deploy Shop', 'when shipping', '1. test\n2. push'), 'created skill deploy-shop (this project)')
   assert.equal(await w.brain(shop, 'skill', 'deploy-shop'), '1. test\n2. push')
   assert.match(await w.brain(shop), /Playbooks, brain skill NAME: deploy-shop /)

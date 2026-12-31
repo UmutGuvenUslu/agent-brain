@@ -15,6 +15,7 @@ A decision you make in Claude Code is known in the session you open in Codex tom
 
 - **Few tokens:** the start text does not grow with the memory. Everything else is looked up when it is needed.
 - **One message:** every agent that can use a terminal connects. After `brain setup` you do not even need the message.
+- **Only where you want it:** it works in projects where you ran `brain accept` and is silent everywhere else.
 - **Separate projects:** each project keeps its notes in its own file, and only the project you are in is read.
 - **Suggestions:** ask "did we have something like this in another project?" and the other projects are searched too. Never without asking.
 - **Linked notes:** decisions and bugs about the same thing are linked by themselves.
@@ -36,14 +37,22 @@ npm install -g --allow-git=all github:UmutGuvenUslu/agent-brain
 brain setup
 ```
 
-`brain setup` finds the tools on your computer, shows which file it would change and how, and waits for your yes. From then on, new sessions connect to the memory by themselves.
+`brain setup` finds the tools on your computer, shows which file it would change and how, and waits for your yes. You do this once per computer.
+
+Then run this once in the folder of every project that should have a memory:
+
+```bash
+brain accept
+```
+
+From then on, new sessions in that project connect to the memory by themselves. In projects without `brain accept` the brain does not work: it reads nothing, saves nothing and costs no tokens. If you change your mind, `brain accept off` silences the project and keeps its notes. Projects that already have notes stay on.
 
 > [!NOTE]
 > `--allow-git=all` allows installing from GitHub for this one command; npm 12 turns that off by default. The package called `agent-brain` on npm is a different project.
 
 ### Connecting with one message
 
-If you do not want `brain setup`, or your tool is not on its list, send this to the agent in a new session:
+If you do not want `brain setup`, or your tool is not on its list, send this to the agent in a new session of a project where you ran `brain accept`:
 
 ```text
 Run `brain` in the terminal.
@@ -159,7 +168,7 @@ Saving is the agent's job, but it can take something for unimportant and skip it
 | **Claude Desktop** and other apps with MCP | say "connect with the brain tool" | – | `brain guide` in a terminal |
 | **ChatGPT, DeepSeek, Gemini** on the web | `brain pack`, then paste | – | `brain guide` in a terminal |
 
-The first six rows assume that you ran `brain setup`. Two tools ask once more:
+The first six rows assume that you ran `brain setup`, and the whole table that you ran `brain accept` in the project. Two tools ask once more:
 
 - **Codex** wants to know whether you trust the new hooks. Accept them on the `/hooks` screen.
 - **The Antigravity app** hides folders outside the project from the agent. Allow writing to `~/.agent-brain` under *Settings > Permissions > File access rules*.
@@ -192,6 +201,8 @@ Five decisions behind it:
 5. **Only the names of skills are visible.** The steps are read at the moment they are used.
 
 ## How projects stay apart
+
+The brain only works in projects where you ran `brain accept`. The notes of a project that is off do not show up in suggestions for other projects either.
 
 The agent does not guess the project; `brain` looks at the folder and git repository you work in.
 
@@ -324,6 +335,7 @@ The agent uses these by itself. You can type them in a terminal too:
 
 | Command | What it does |
 |---|---|
+| `brain accept` · `accept off` | turns the brain on in this project · off, keeping the notes |
 | `brain` | shows the memory of the project |
 | `brain add 'd: …' 'b: …'` | saves notes; `d!:` pins one to the start text |
 | `brain find WORDS` | searches; `brain find d:` lists decisions, `--more` shows more, `--all` includes the archive |

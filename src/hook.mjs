@@ -4,12 +4,12 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { connect, selfName } from './cli.mjs'
+import { connect, movedHint, selfName } from './cli.mjs'
 import { asksGuide, asksSync, asksView, guide } from './guide.mjs'
 import { line } from './boot.mjs'
-import { below, locate } from './project.mjs'
+import { accepted, below, byName, locate } from './project.mjs'
 import { Index } from './search.mjs'
-import { load, projectDir, read, registry, write } from './store.mjs'
+import { load, projectDir, read, write } from './store.mjs'
 import { formatSyncExport, formatSyncImport, syncExport, syncImport } from './sync.mjs'
 import { fold } from './text.mjs'
 import { view } from './view.mjs'
@@ -62,9 +62,13 @@ export async function hook({ args, ctx, home }) {
     if (lang) text = guide({ lang, home, project: current(ev, home, at), cmd: selfName(at.env), hook: true, markdown: agent === 'antigravity' })
     else if (syncReq) {
       const p = locate(at.cwd, home, at)
-      const proj = p.none ? (current(ev, home, at) ? { name: current(ev, home, at), root: at.cwd } : null) : p
+      const named = p.none && current(ev, home, at)
+      // Its own folder, not the one above it that is open: importing registers the folder.
+      const proj = p.none ? (named ? byName(home, named) : null) : p
       if (!proj) {
         text = 'Bu klasörde kayıtlı proje yok.'
+      } else if (!accepted(home, proj)) {
+        text = `Brain **${proj.name}** projesinde kapalı. Önce bu klasörde: \`brain accept\``
       } else if (syncReq.mode === 'export') {
         const res = syncExport({ home, project: proj, args: [], ctx: at })
         text = formatSyncExport(res, { hook: true })
@@ -81,6 +85,8 @@ export async function hook({ args, ctx, home }) {
       const proj = current(ev, home, at)
       if (!proj) {
         text = viewLang === 'tr' ? 'Bu klasörde kayıtlı proje yok.' : 'No project memory in this folder.'
+      } else if (!accepted(home, { name: proj })) {
+        text = viewLang === 'tr' ? `Brain **${proj}** projesinde kapalı. Açmak için: \`brain accept\`` : `The brain is off in **${proj}**. To turn it on: \`brain accept\``
       } else {
         const res = view({ home, project: { name: proj }, args: at.env.BRAIN_NO_OPEN ? ['--no-open'] : [], ctx: at })
         if (res.endsWith('has no notes yet')) {
@@ -119,22 +125,26 @@ async function answer(ev, event, { home, at }) {
   const start = async name => {
     const self = () => selfName(at.env) + (name ? ` -p ${name}` : '')
     const c = await connect({ home, ctx: at, here: () => name ? { name } : p, self })
-    memo.save({ ids: c.ids, project: name || (p.none ? '' : p.name) })
+    memo.save({ ids: c.ids, project: name || (p.none ? '' : p.name), off: false })
     return c.text
   }
+
+  // Silent until the user says "brain accept"; from the next message on it is connected.
+  if (!p.none && !accepted(home, p)) {
+    if (!memo.load().off) memo.save({ ids: [], project: '', off: true })
+    return START.test(event) && !helper ? movedHint(p, home, selfName(at.env)).trim().replace(/^I/, 'brain: i') : ''
+  }
+  const known = below(cwd, home).filter(name => accepted(home, { name }))
 
   if (START.test(event)) {
     if (helper) return ''
     if (p.none) {
-      const known = below(cwd, home)
       // After the conversation was shortened, go back to the project it was about.
       const last = ev.source === 'compact' && memo.load().project
       if (last && known.includes(last)) return start(last)
       memo.save({ ids: [], project: '' })
       return known.length ? `brain: several projects here. When work on one starts, run: ${selfName(at.env)} -p NAME (${known.join(', ')})` : ''
     }
-    // A folder that does not look like a project yet gets a hint, not a manual.
-    if (p.fresh && !p.moved && !looksLikeProject(p.root)) { memo.save({ ids: [], project: p.name }); return `brain: no memory for this folder yet. To start one, run: ${selfName(at.env)}` }
     return start('')
   }
 
@@ -145,20 +155,21 @@ async function answer(ev, event, { home, at }) {
   const hash = crypto.createHash('sha1').update(message).digest('hex').slice(0, 12)
   if (event === 'PreInvocation' && seen.last === hash) return ''
 
+  if (seen.off && !p.none && !helper) { const text = await start(''); memo.save({ last: hash }); return text }
+
   let name = p.none ? seen.project : p.name
   if (p.none) {
     // Opened in a folder full of projects: naming one of them connects to it.
     const said = ` ${fold(message).replace(/[^a-z0-9]+/g, ' ')} `
-    const named = below(cwd, home).filter(n => said.includes(` ${n.replace(/[^a-z0-9]+/g, ' ')} `))
+    const named = known.filter(n => said.includes(` ${n.replace(/[^a-z0-9]+/g, ' ')} `))
     if (named.length === 1 && named[0] !== seen.project) { const text = await start(named[0]); memo.save({ last: hash }); return text }
-    if (!name) { memo.save({ last: hash }); return '' }
+    if (!known.includes(name)) { memo.save({ last: hash }); return '' }
   }
-  const known = !!registry(home)[name]
-  const hits = known ? new Index(load(home, name).notes).recall(message).filter(h => !seen.ids.includes(h.note.id)) : []
+  const hits = new Index(load(home, name).notes).recall(message).filter(h => !seen.ids.includes(h.note.id))
   // Memories fail when nobody writes them down, so count messages since the last save.
-  const saved = known ? changed(home, name) : 0
+  const saved = changed(home, name)
   const quiet = seen.saved === saved ? seen.quiet + 1 : 1
-  const remind = quiet >= QUIET && !helper && (known || looksLikeProject(p.root))
+  const remind = quiet >= QUIET && !helper
   memo.save({ last: hash, project: name, ids: [...seen.ids, ...hits.map(h => h.note.id)], saved, quiet: remind ? 0 : quiet })
   return [
     ...(hits.length ? ['From brain:', ...hits.map(h => line(h.note, 44))] : []),
@@ -168,15 +179,11 @@ async function answer(ev, event, { home, at }) {
 
 const changed = (home, name) => { try { return fs.statSync(path.join(projectDir(home, name), 'notes.md')).mtimeMs } catch { return 0 } }
 
-function looksLikeProject(root) {
-  try { return fs.readdirSync(root).some(f => f === '.git' || f === 'src' || /^(?:package|composer|deno|tsconfig)\.json$|\.(?:toml|gradle|kts|sln|csproj|xcodeproj|yaml|mod)$|^(?:Makefile|Gemfile|CMakeLists\.txt|requirements\.txt|pom\.xml|index\.html|README.*|AGENTS\.md|CLAUDE\.md)$/i.test(f)) } catch { return false }
-}
-
 /** Which notes this session has already seen, so none is sent twice. */
 function session(home, id) {
   const dir = path.join(home, '.sessions')
   const file = id && path.join(dir, String(id).replace(/[^A-Za-z0-9-]/g, '').slice(0, 64))
-  const empty = { ids: [], project: '', last: '', saved: 0, quiet: 0 }
+  const empty = { ids: [], project: '', last: '', saved: 0, quiet: 0, off: false }
   const load = () => { try { return { ...empty, ...JSON.parse(read(file) || '{}') } } catch { return empty } }
   return {
     load: () => file ? load() : empty,

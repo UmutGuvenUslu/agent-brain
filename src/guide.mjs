@@ -2,6 +2,7 @@
 // line each. Typed as /yardim (Turkish) or /brain-help (English) in a chat, the
 // message hook shows this text and ends the turn before a model is called.
 import { count } from './boot.mjs'
+import { accepted } from './project.mjs'
 import { load } from './store.mjs'
 import { clip, fold } from './text.mjs'
 import { about } from './skills.mjs'
@@ -58,9 +59,11 @@ const TEXT = {
     chat: 'Sohbette /yardim yazınca da çıkar (Codex terminalinde $yardim): hook gösterir, modele gitmez, token harcamaz.',
     idea: 'Bir araçta verdiğin karar, başka bir araçta açtığın yeni oturumda da bilinir. Normal konuşman yeter: ajan notları kendisi arar, kendisi kaydeder.',
     here: (name, n) => `Bu proje: ${name}, ${n} not`,
+    off: name => `Bu proje: ${name}. Brain burada kapalı: hiçbir şey okunmaz ve kaydedilmez. Açmak için bu klasörde brain accept yaz.`,
     now: 'Son durum',
     none: 'Bu klasör bir proje değil, o yüzden hiçbir not yüklenmedi.',
     features: ['ÖZELLİKLER', [
+      ['Proje seçimi', 'brain yalnız brain accept yazdığın projelerde çalışır, ötekilerde tamamen sessizdir. brain accept off kapatır, notlar silinmez.'],
       ['Bağlanma', 'oturum açılınca projenin en önemli notları okunur; kaç not olursa olsun yaklaşık 400 token. Hook kurulu değilse ajana şunu yaz: Terminalde `brain` komutunu çalıştır.'],
       ['Arama', 'gerisi gerektiğinde aranır. "Ödeme hatasını nasıl çözmüştük?" diye sorman yeter. Türkçe ve İngilizce notlar birbirini bulur, yazım hatası sorun olmaz.'],
       ['Kaydetme', 'ajan kararları gerekçesiyle, hataları çözümüyle, ayrıca bilgileri, yapılacakları ve tercihlerini kaydeder. Şifre ve anahtar kaydedilmez.'],
@@ -79,6 +82,7 @@ const TEXT = {
     own: 'SENİN SKILL\'LERİN',
     make: 'Yeni skill için: "Az önce yaptığımızı deploy adında skill yap" de.',
     commands: ['TERMİNAL KOMUTLARI (istersen; ajan bunları kendisi kullanır)', [
+      ['brain accept | accept off', 'brain\'i bu projede açar, kapatır'],
       ['brain', 'bu projenin belleğini gösterir'],
       ['brain find KELİME', 'notlarda arar'],
       ['brain get 12', 'notu ayrıntısı ve bağlantılarıyla açar'],
@@ -102,9 +106,11 @@ const TEXT = {
     chat: 'In a chat type /brain-help ($brain-help in the Codex terminal): a hook shows it, no model, no tokens.',
     idea: 'A decision made in one tool is known in the next session of any other tool. Just talk as usual: the agent looks notes up and saves them by itself.',
     here: (name, n) => `This project: ${name}, ${count(n)}`,
+    off: name => `This project: ${name}. The brain is off here: nothing is read or saved. To turn it on, run brain accept in this folder.`,
     now: 'Now',
     none: 'This folder is no project, so no notes are loaded.',
     features: ['FEATURES', [
+      ['Your choice', 'the brain only works in projects where you ran brain accept and is silent everywhere else. brain accept off turns it off and keeps the notes.'],
       ['Connecting', 'a new session reads the most important notes of the project: about 400 tokens, however many notes there are. Without hooks, send the agent: Run `brain` in the terminal.'],
       ['Search', 'the rest is looked up when needed. Just ask "how did we fix the payment bug?". Turkish and English notes find each other, typos are fine.'],
       ['Saving', 'the agent saves decisions with their reason, bugs with their fix, facts, todos and your preferences. Passwords and keys are refused.'],
@@ -123,6 +129,7 @@ const TEXT = {
     own: 'YOUR SKILLS',
     make: 'For a new one say: "make a skill called deploy out of what we just did".',
     commands: ['TERMINAL COMMANDS (if you like; the agent uses them by itself)', [
+      ['brain accept | accept off', 'turns the brain on or off in this project'],
       ['brain', 'shows the memory of this project'],
       ['brain find WORDS', 'searches the notes'],
       ['brain get 12', 'a whole note with its links'],
@@ -154,7 +161,8 @@ export const COMMANDS = {
 /** project: its name, or nothing in a folder that is no project. */
 export function guide({ lang, home, project, cmd = 'brain', hook = false, markdown = false }) {
   const t = TEXT[lang]
-  const doc = project ? load(home, project) : null
+  const on = !!project && accepted(home, { name: project })
+  const doc = on ? load(home, project) : null
   const part = ([title, rows]) =>
     markdown
       ? ['', `### ${title}`, ...rows.map(([name, what]) => `- **${name}:** ${what}`)]
@@ -166,7 +174,7 @@ export function guide({ lang, home, project, cmd = 'brain', hook = false, markdo
     markdown ? `**${t.title}**` : t.title,
     ...(markdown ? ['', `_${hook ? t.free : t.chat}_`] : [hook ? t.free : t.chat]),
     '', t.idea,
-    '', doc ? t.here(project, doc.notes.length) : t.none,
+    '', doc ? t.here(project, doc.notes.length) : project ? t.off(project) : t.none,
     ...(doc?.now ? [`${t.now}: ${clip(doc.now.text, 60)}`] : []),
     ...part(t.features),
     ...part([t.skills, builtin.map(s => [s.name, lang === 'tr' && s.tr || s.first])]),

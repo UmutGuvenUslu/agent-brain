@@ -30,6 +30,8 @@ jobs:
           npm pack --silent
           npm install -g ./umutguvenuslu-agent-brain-*.tgz
           mkdir ci-shop && cd ci-shop && git init -q
+          brain | grep 'off in ci-shop'
+          brain accept
           brain add 'd: Postgres not Mongo: relational data' 'b: ödeme iki kez çekildi: idempotency key'
           brain find odeme | grep 'b2 ödeme iki kez çekildi'
           brain > ../connect.txt
