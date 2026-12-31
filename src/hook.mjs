@@ -5,11 +5,12 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { connect, selfName } from './cli.mjs'
-import { asksGuide, asksView, guide } from './guide.mjs'
+import { asksGuide, asksSync, asksView, guide } from './guide.mjs'
 import { line } from './boot.mjs'
 import { below, locate } from './project.mjs'
 import { Index } from './search.mjs'
 import { load, projectDir, read, registry, write } from './store.mjs'
+import { formatSyncExport, formatSyncImport, syncExport, syncImport } from './sync.mjs'
 import { fold } from './text.mjs'
 import { view } from './view.mjs'
 
@@ -55,9 +56,27 @@ export async function hook({ args, ctx, home }) {
     const prompt = ev.prompt || ev.lastUserInput || ''
     const lang = !START.test(event) && SHOW[agent] && asksGuide(prompt, agent)
     const viewLang = !lang && !START.test(event) && SHOW[agent] && asksView(prompt)
-    show = !!(lang || viewLang)
+    const syncReq = !lang && !viewLang && !START.test(event) && SHOW[agent] && asksSync(prompt)
+    show = !!(lang || viewLang || syncReq)
     // Cursor can stop a message but not add notes to it.
     if (lang) text = guide({ lang, home, project: current(ev, home, at), cmd: selfName(at.env), hook: true, markdown: agent === 'antigravity' })
+    else if (syncReq) {
+      const p = locate(at.cwd, home, at)
+      const proj = p.none ? (current(ev, home, at) ? { name: current(ev, home, at), root: at.cwd } : null) : p
+      if (!proj) {
+        text = 'Bu klasörde kayıtlı proje yok.'
+      } else if (syncReq.mode === 'export') {
+        const res = syncExport({ home, project: proj, args: [], ctx: at })
+        text = formatSyncExport(res, { hook: true })
+      } else {
+        try {
+          const res = syncImport({ home, project: proj, rawInput: syncReq.raw, ctx: at })
+          text = formatSyncImport(res, { hook: true })
+        } catch (err) {
+          text = `Senkronizasyon hatası: ${err.message}`
+        }
+      }
+    }
     else if (viewLang) {
       const proj = current(ev, home, at)
       if (!proj) {

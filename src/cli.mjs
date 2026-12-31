@@ -16,7 +16,7 @@ const VERBS = new Map(Object.entries({
   add: 'add save remember ekle kaydet hatirla', find: 'find search recall bul ara', get: 'get show open goster oku',
   edit: 'edit update duzenle degistir', rm: 'rm remove delete forget sil unut', restore: 'restore gerial',
   now: 'now state simdi durum', me: 'me ben', suggest: 'suggest suggestion oneri oner', skill: 'skill skills yetenek beceri',
-  pack: 'pack paket', paste: 'paste yapistir', projects: 'projects projeler', init: 'init baslat', rename: 'rename adlandir',
+  pack: 'pack paket', paste: 'paste yapistir', sync: 'sync senkron esitle', projects: 'projects projeler', init: 'init baslat', rename: 'rename adlandir',
   private: 'private gizli', setup: 'setup kur', hook: 'hook', mcp: 'mcp', view: 'view harita', help: 'help', guide: 'guide yardim rehber', version: 'version surum',
 }).flatMap(([k, v]) => v.split(' ').map(w => [w, k])))
 
@@ -46,6 +46,7 @@ To connect an agent, send it: Run \`brain\` in the terminal.
 
   brain setup                 connect Claude Code, Codex, Antigravity, Cursor... by themselves
   brain pack | paste          for chats without a terminal (ChatGPT, DeepSeek, Gemini web)
+  brain sync | sync get CODE  share & merge project memory across devices (0 server, 0 tokens via /sync)
   brain mcp config            for apps with MCP but no terminal (Claude Desktop): paste it there
   brain view                  see the notes as a map in your browser
   brain guide | yardim        every feature and skill explained, in English or Turkish.
@@ -205,6 +206,18 @@ async function command(args, ctx) {
         if (list.now) { guard({ text: list.now, detail: [] }); doc.now = { text: list.now, date: today(ctx.env) } }
         return list.notes.length ? addNotes(doc, io, list.notes, today(ctx.env), self()) : 'saved'
       }), split })
+    }
+
+    case 'sync': {
+      const sync = await import('./sync.mjs')
+      const sub = fold(args[0] || '')
+      if (sub === 'get' || sub === 'al' || sub === 'import') {
+        const raw = args.slice(1).join(' ').trim() || (ctx.stdin ? ctx.stdin.trim() : '')
+        const res = sync.syncImport({ home, project: project(true), rawInput: raw, ctx })
+        return sync.formatSyncImport(res)
+      }
+      const res = sync.syncExport({ home, project: existing(), args, ctx })
+      return sync.formatSyncExport(res)
     }
 
     case 'projects': return listProjects(home, here())

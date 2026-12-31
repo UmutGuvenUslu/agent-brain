@@ -11,6 +11,8 @@ import { about } from './skills.mjs'
 const ALONE = /(?:^|\n)\s*\[?[/$](yardim|brain-help)(?:\]\([^)\n]*\))?[?!. ]*$|^(?:brain )?(yardim)[?!. ]*$|^brain (help)$/
 const WITH_MORE = /(?:^|\n)\/(yardim|brain-help) [^\n]*$/
 const VIEW_ALONE = /(?:^|\n)\s*\[?[/$](harita|brain-view|brain view)(?:\]\([^)\n]*\))?[?!. ]*$|^brain (view|harita)[?!. ]*$/
+const SYNC_EXPORT = /(?:^|\n)\s*\[?[/$](?:sync|brain-sync|brain sync|senkron)(?:\]\([^)\n]*\))?[?!. ]*$|^brain (?:sync|senkron)[?!. ]*$/
+const SYNC_IMPORT = /(?:^|\n)\s*(?:[/$](?:sync|brain-sync|brain sync|senkron)|brain (?:sync|senkron))\s+(?:get|al|import)(?:\s+([\s\S]*))?$/
 
 /**
  * The language if the message asks to open the visual map, otherwise nothing.
@@ -19,6 +21,23 @@ export function asksView(message) {
   const s = fold(message).trim()
   const m = VIEW_ALONE.exec(s)
   return !m ? '' : m.slice(1).includes('harita') ? 'tr' : 'en'
+}
+
+/**
+ * Parses a zero-token /sync or /sync get <CODE> hook command.
+ * Returns { mode: 'export' } or { mode: 'import', raw } or null.
+ */
+export function asksSync(message) {
+  const raw = String(message || '').trim()
+  const folded = fold(raw)
+  if (SYNC_EXPORT.test(folded)) return { mode: 'export' }
+  const m = SYNC_IMPORT.exec(folded)
+  if (m) {
+    // Extract original-case payload after "get"/"al"/"import" so base64url case is preserved!
+    const orig = /(?:^|\n)\s*(?:[/$](?:sync|brain-sync|brain sync|senkron)|brain (?:sync|senkron))\s+(?:get|al|import)(?:\s+([\s\S]*))?$/i.exec(raw)
+    return { mode: 'import', raw: (orig?.[1] || '').trim() }
+  }
+  return null
 }
 
 /**
@@ -54,6 +73,7 @@ const TEXT = {
       ['Genel tercih', '"Bunu her projede hatırla: kısa cevap ver" dersen bütün projelerde geçerli olur.'],
       ['Web sohbetleri', 'ChatGPT ve DeepSeek gibi terminali olmayan sohbetlerde brain pack belleği panoya kopyalar, brain paste sohbetten çıkan notları geri alır.'],
       ['Harita', 'sohbette /harita (veya /brain-view) yazınca hook ile 0 token harcayarak not haritasını tarayıcıda açar; terminalde brain view.'],
+      ['Cihazlar arası sync', 'sohbette /sync (veya brain sync) yazınca 0 tokenla sıkıştırılmış kod üretir; başka cihazda /sync get KOD yazınca notları tekrarlamadan birleştirir.'],
     ]],
     skills: 'HAZIR SKILL\'LER ("debug skill\'ini kullan" demen yeter; adımları ancak o zaman okunur)',
     own: 'SENİN SKILL\'LERİN',
@@ -96,7 +116,8 @@ const TEXT = {
       ['Suggestions', 'ask "did we have something like this in another project?" and the other projects are searched too, naming the one it comes from. Never without asking.'],
       ['Global preferences', 'say "remember for every project: keep answers short".'],
       ['Web chats', 'for ChatGPT, DeepSeek and others without a terminal, brain pack copies the memory to the clipboard and brain paste brings the new notes back.'],
-      ['Map', 'brain view shows the notes and their links in the browser.'],
+      ['Map', 'type /brain-view (or /harita) in chat to open the visual map via hook with 0 tokens; in terminal run brain view.'],
+      ['Device sync', 'type /sync (or brain sync) to get a compressed transfer code with 0 tokens; on another device type /sync get CODE to smart-merge notes without duplicates.'],
     ]],
     skills: 'BUILT IN SKILLS (say "use the debug skill"; the steps are only read then)',
     own: 'YOUR SKILLS',
