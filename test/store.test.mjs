@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { ENTRY } from '../src/cli.mjs'
-import { load, parse, serialize } from '../src/store.mjs'
+import { Index } from '../src/search.mjs'
+import { abandoned, load, parse, serialize } from '../src/store.mjs'
 import { world } from './kit.mjs'
 
 test('a notes file survives a round trip unchanged', () => {
@@ -73,6 +74,34 @@ test('a lock left behind by a crash does not block for ever', async t => {
   const old = new Date(Date.now() - 60000)
   fs.utimesSync(lock, old, old)
   assert.match(await w.brain(shop, 'add', 'f: two more'), /saved f2/)
+})
+
+test('a slow agent that still runs keeps its lock', t => {
+  const w = world(t)
+  const lock = path.join(w.base, '.lock')
+  const held = (pid, seconds) => {
+    w.file(lock, String(pid))
+    const then = new Date(Date.now() - seconds * 1000)
+    fs.utimesSync(lock, then, then)
+    return !abandoned(lock)
+  }
+  const gone = spawnSync(process.execPath, ['-e', '']).pid
+  assert.equal(held(process.pid, 60), true)
+  assert.equal(held(gone, 60), false)
+  assert.equal(held(gone, 2), true)
+  assert.equal(held(process.pid, 3600), false)
+})
+
+test('saving reads every note once, however many are added', async t => {
+  const w = world(t)
+  const shop = w.repo('shop')
+  await w.brain(shop, 'add', ...Array.from({ length: 30 }, (_, i) => `f: widget${i} talks to gadget${i}`))
+  const add = Index.prototype.add
+  let seen = 0
+  t.after(() => { Index.prototype.add = add })
+  Index.prototype.add = function (n) { seen++; return add.call(this, n) }
+  await w.brain(shop, 'add', ...Array.from({ length: 20 }, (_, i) => `f: rocket${i} talks to planet${i}`))
+  assert.equal(seen, 50)
 })
 
 test('without write access the agent is told what to do', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async t => {

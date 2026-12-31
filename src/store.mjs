@@ -98,6 +98,15 @@ export function serialize(doc, title) {
 
 const pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 
+/** A lock is left behind when its owner crashed. A slow owner that still runs keeps it. */
+export function abandoned(lock) {
+  const age = Date.now() - fs.statSync(lock).mtimeMs
+  if (age < 10000) return false
+  const pid = +fs.readFileSync(lock, 'utf8')
+  if (!pid || age > 300000) return true // the number may belong to another program by now
+  try { process.kill(pid, 0); return false } catch (e) { return e.code !== 'EPERM' }
+}
+
 /** Several agents may write at the same time, so every write happens under a lock. */
 export function locked(dir, fn) {
   const lock = path.join(dir, '.lock')
@@ -113,11 +122,11 @@ export function locked(dir, fn) {
       const busy = e.code === 'EEXIST' || (process.platform === 'win32' && DENIED.has(e.code))
       if (!busy) throw denied(e, dir)
       if (Date.now() > end) throw process.platform === 'win32' && e.code !== 'EEXIST' ? denied(e, dir) : new BrainError(`NOT SAVED: brain is locked. If no other agent is writing, delete ${lock}`)
-      try { if (Date.now() - fs.statSync(lock).mtimeMs > 10000) fs.unlinkSync(lock) } catch {}
+      try { if (abandoned(lock)) fs.unlinkSync(lock) } catch {}
       pause(4 + Math.random() * 12)
     }
   }
-  try { return fn() } catch (e) { throw denied(e, dir) } finally {
+  try { fs.writeSync(fd, String(process.pid)); return fn() } catch (e) { throw denied(e, dir) } finally {
     fs.closeSync(fd)
     try { fs.unlinkSync(lock) } catch {}
   }
