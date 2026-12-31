@@ -212,12 +212,13 @@ test('the map contains every note and nothing can break out of it', async t => {
   const { b } = setup(t)
   await b('accept')
   assert.match(await b('view', '--no-open'), /no notes yet/)
-  await b('add', 'f: </script><script>alert(1)</script> & <!-- $& $1 -->', 'd: second')
+  await b('add', 'f: </script><script>alert(1)</script> & <!-- $& $1 -->', 'd!: second')
   const html = fs.readFileSync(await b('view', '--no-open'), 'utf8')
   assert.equal(html.match(/<\/script>/g).length, 1)
   const data = JSON.parse(/const DATA = (.*)/.exec(html)[1])
   assert.equal(data.notes[0].text, '</script><script>alert(1)</script> & <!-- $& $1 -->')
   assert.equal(data.notes.length, 2)
+  assert.deepEqual(data.notes.map(n => n.pin), [false, true])
 })
 
 test('a note keeps its shape on disk', async t => {

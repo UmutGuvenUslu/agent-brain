@@ -276,7 +276,7 @@ Stripe aynı olayı 3 güne kadar yeniden gönderebiliyor. Kontrol src/webhooks/
 
 Bir karar değişince ajan eski notu düzeltir, eskisi arşive gider. Aynı not iki kez kaydedilmez. Çok benzeyen bir not varsa ajan uyarılır ki çelişen iki karar yan yana durmasın.
 
-`brain harita` (ya da `brain view`) notları ve bağlantılarını tarayıcıda gösterir. Terminalde de sohbette de yazabilirsin; sohbette hook açar, mesaj modele gitmez. Sayfa kendi başına çalışır, internete bağlanmaz.
+`brain harita` (ya da `brain view`) notları ve bağlantılarını tarayıcıda gösterir. Terminalde de sohbette de yazabilirsin; sohbette hook açar, mesaj modele gitmez. Pinli notlar (`d!:`) raptiye işareti taşır, listede en üstte durur; "Pinli" düğmesi yalnız onları gösterir. Sayfa kendi başına çalışır, internete bağlanmaz.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/map-tr-dark.png">

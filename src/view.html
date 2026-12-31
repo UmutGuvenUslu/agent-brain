@@ -31,6 +31,11 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--d); outline
 .kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .kinds button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 5px; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; }
 .kinds button[aria-pressed="false"] { color: var(--soft); opacity: .55; }
+.kinds button.pins { padding-left: 8px; }
+.kinds button.pins[aria-pressed="false"] { color: var(--ink); opacity: 1; }
+.kinds button.pins[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--page); }
+svg.pin { flex: none; width: 13px; height: 13px; margin-top: 4px; fill: currentColor; }
+.kinds svg.pin { margin-top: 0; }
 i.dot { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--n); color: var(--ink); font: 600 11px/1 ui-monospace, monospace; font-style: normal; }
 i.d { background: var(--d); border-color: var(--d); color: #fff; } i.b { background: var(--b); border-color: var(--b); color: #191919; } i.f { background: var(--f); border-color: var(--f); color: #191919; }
 #list { flex: 1; min-height: 0; margin: 0; padding: 6px; overflow: auto; list-style: none; }
@@ -38,7 +43,7 @@ i.d { background: var(--d); border-color: var(--d); color: #fff; } i.b { backgro
 #list > li > button:hover { background: var(--hover); }
 #list > li[aria-current="true"] { background: var(--hover); border-radius: 7px; }
 .id { color: var(--soft); font: 12px/1.75 ui-monospace, monospace; flex: none; min-width: 22px; text-align: right; }
-.text { min-width: 0; overflow-wrap: anywhere; }
+.text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .more { padding: 0 12px 12px 62px; color: var(--soft); overflow-wrap: anywhere; }
 .more p { margin: 0 0 6px; white-space: pre-wrap; }
 .more button { display: block; padding: 2px 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; cursor: pointer; }
@@ -54,11 +59,20 @@ i.d { background: var(--d); border-color: var(--d); color: #fff; } i.b { backgro
 const DATA = /*DATA*/null
 const TR = navigator.language.startsWith('tr')
 const T = TR
-  ? { d: 'Karar', b: 'Hata', f: 'Bilgi', t: 'Yapılacak', p: 'Tercih', find: 'Notlarda ara', none: 'Uyan not yok', now: 'Şu an', notes: 'not', linked: 'Bağlantılar' }
-  : { d: 'Decision', b: 'Bug', f: 'Fact', t: 'Todo', p: 'Preference', find: 'Search notes', none: 'No matching notes', now: 'Now', notes: 'notes', linked: 'Linked to' }
+  ? { d: 'Karar', b: 'Hata', f: 'Bilgi', t: 'Yapılacak', p: 'Tercih', find: 'Notlarda ara', none: 'Uyan not yok', now: 'Şu an', notes: 'not', linked: 'Bağlantılar', pin: 'Pinli' }
+  : { d: 'Decision', b: 'Bug', f: 'Fact', t: 'Todo', p: 'Preference', find: 'Search notes', none: 'No matching notes', now: 'Now', notes: 'notes', linked: 'Linked to', pin: 'Pinned' }
 document.documentElement.lang = TR ? 'tr' : 'en'
 const $ = s => document.querySelector(s)
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
+// One pin shape (16 x 16) for the list, the filter and the map, so each explains the others.
+const PIN = 'M5 1h6v1.5l-1 .8V7l2.5 2.5V11H8.75v4L8 16l-.75-1v-4H3.5V9.5L6 7V3.3l-1-.8z'
+const pinIcon = label => {
+  const make = (tag, props) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in props) e.setAttribute(k, props[k]); return e }
+  const s = make('svg', { class: 'pin', viewBox: '0 0 16 16', ...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' }) })
+  if (label) { const t = make('title', {}); t.textContent = label; s.append(t) }
+  s.append(make('path', { d: PIN }))
+  return s
+}
 const fold = s => s.toLowerCase().replace(/ı/g, 'i').normalize('NFKD').replace(/\p{M}/gu, '')
 
 document.title = `${DATA.name} · brain`
@@ -71,9 +85,10 @@ const byId = new Map(DATA.notes.map(n => [n.id, n]))
 const edges = []
 for (const n of DATA.notes) { n.near = n.near || new Set(); for (const l of n.links) { const m = byId.get(l); if (m && m !== n && !n.near.has(m)) { m.near = m.near || new Set(); n.near.add(m); m.near.add(n); edges.push([n, m]) } } }
 const off = new Set()
+let onlyPins = false
 let chosen = null
 let hovered = null
-const shown = n => !off.has(n.type) && (!query || fold(`${n.text} ${n.detail.join(' ')}`).includes(query))
+const shown = n => !off.has(n.type) && (!onlyPins || n.pin) && (!query || fold(`${n.text} ${n.detail.join(' ')}`).includes(query))
 let query = ''
 
 for (const k of 'dbftp') {
@@ -82,6 +97,13 @@ for (const k of 'dbftp') {
   const b = el('button', { type: 'button' }, el('i', { className: `dot ${k}`, textContent: k }), `${T[k]} ${count}`)
   b.setAttribute('aria-pressed', 'true')
   b.onclick = () => { off.has(k) ? off.delete(k) : off.add(k); b.setAttribute('aria-pressed', String(!off.has(k))); render() }
+  $('.kinds').append(b)
+}
+const pins = DATA.notes.filter(n => n.pin).length
+if (pins) {
+  const b = el('button', { type: 'button', className: 'pins' }, pinIcon(), `${T.pin} ${pins}`)
+  b.setAttribute('aria-pressed', 'false')
+  b.onclick = () => { onlyPins = !onlyPins; b.setAttribute('aria-pressed', String(onlyPins)); render() }
   $('.kinds').append(b)
 }
 $('#q').oninput = e => { query = fold(e.target.value.trim()); render() }
@@ -93,7 +115,7 @@ function render() {
   const rows = DATA.notes.filter(n => shown(n) || n === chosen).sort((a, b) => (b.pin - a.pin) || b.id - a.id)
   if (!rows.length) list.append(el('li', { className: 'none', textContent: T.none }))
   for (const n of rows) {
-    const b = el('button', { type: 'button' }, el('span', { className: 'id', textContent: n.id }), el('i', { className: `dot ${n.type}`, textContent: n.type, title: T[n.type] }), el('span', { className: 'text', textContent: n.text }))
+    const b = el('button', { type: 'button' }, el('span', { className: 'id', textContent: n.id }), el('i', { className: `dot ${n.type}`, textContent: n.type, title: T[n.type] }), el('span', { className: 'text', textContent: n.text }), ...(n.pin ? [pinIcon(T.pin)] : []))
     b.onclick = () => choose(n)
     const li = el('li', {}, b)
     b.setAttribute('aria-expanded', String(n === chosen))
@@ -114,6 +136,7 @@ function render() {
 // --- map: linked notes pull together, all notes push apart -------------------
 const canvas = $('canvas')
 const g = canvas.getContext('2d')
+const pinShape = new Path2D(PIN)
 let W = 0, H = 0, zoom = 1, px = 0, py = 0, heat = 1
 DATA.notes.forEach((n, i) => { const a = i * 2.4; const r = 26 * Math.sqrt(i + 1); n.x = Math.cos(a) * r; n.y = Math.sin(a) * r; n.vx = n.vy = 0; n.r = 10 + Math.min(n.near.size, 6) * 1.3 })
 function step() {
@@ -168,10 +191,17 @@ function draw() {
     g.beginPath(); g.arc(n.x, n.y, n.r + 2, 0, 7); g.fillStyle = C.page; g.fill()
     g.beginPath(); g.arc(n.x, n.y, n.r - (C[n.type] ? 0 : 1), 0, 7)
     if (C[n.type]) { g.fillStyle = C[n.type]; g.fill() } else { g.strokeStyle = C.n; g.lineWidth = 2; g.stroke() }
-    if (n.pin || n === focus) { g.beginPath(); g.arc(n.x, n.y, n.r + 4, 0, 7); g.strokeStyle = C.ink; g.lineWidth = 1.5; g.stroke() }
+    if (n === focus) { g.beginPath(); g.arc(n.x, n.y, n.r + 4, 0, 7); g.strokeStyle = C.ink; g.lineWidth = 1.5; g.stroke() }
     g.fillStyle = n.type === 'd' ? '#ffffff' : C[n.type] ? '#191919' : C.ink
     g.font = '600 12px ui-monospace, monospace'
     g.fillText(n.type, n.x, n.y + 0.5)
+    if (n.pin) {
+      // On the edge, far enough out to leave the letter of a small note readable.
+      const x = n.x + (n.r + 4) * 0.71, y = n.y - (n.r + 4) * 0.71
+      g.beginPath(); g.arc(x, y, 7.5, 0, 7); g.fillStyle = C.page; g.fill()
+      g.beginPath(); g.arc(x, y, 6.5, 0, 7); g.fillStyle = C.ink; g.fill()
+      g.save(); g.translate(x - 4.5, y - 4.5); g.scale(9 / 16, 9 / 16); g.fillStyle = C.page; g.fill(pinShape); g.restore()
+    }
   }
   // Names for the best connected notes, or for the one being looked at.
   g.textBaseline = 'top'

@@ -280,7 +280,7 @@ Stripe may send the same event again for up to 3 days. The check is in src/webho
 
 When a decision changes, the agent corrects the old note and the previous text goes to the archive. The same note is never saved twice. If a very similar one exists, the agent is told, so that two contradicting decisions do not end up side by side.
 
-`brain view` shows the notes and their links in the browser. You can type it in a terminal or in a chat; in a chat a hook opens the map and the message never reaches the model. The page works on its own and does not connect to the internet.
+`brain view` shows the notes and their links in the browser. You can type it in a terminal or in a chat; in a chat a hook opens the map and the message never reaches the model. Pinned notes (`d!:`) carry a pin icon and stay on top of the list; the "Pinned" button shows only them. The page works on its own and does not connect to the internet.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/map-en-dark.png">
